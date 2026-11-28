@@ -56,7 +56,7 @@ const LIGHT = {
  * Telegram's WebApp object as a client gives it, recording each call in `window.__tg`.
  * `options.initData` empty is a plain browser: Telegram's script makes the object there too.
  */
-function fakeTelegram({ initData, startParam, theme, scheme }) {
+function fakeTelegram({ initData, startParam, theme, scheme, platform }) {
   const calls = []
   const handlers = {}
   const button = (name) => {
@@ -82,7 +82,8 @@ function fakeTelegram({ initData, startParam, theme, scheme }) {
     initData,
     initDataUnsafe: initData ? { start_param: startParam || undefined, user: { id: 7700123, allows_write_to_pm: true } } : {},
     version: '8.0',
-    platform: initData ? 'ios' : 'unknown',
+    // A plain browser says `unknown`; the chat's keyboard button opens the app with no initData but its client's name.
+    platform: platform || (initData ? 'ios' : 'unknown'),
     colorScheme: scheme,
     themeParams: theme,
     viewportStableHeight: innerHeight,
@@ -95,6 +96,7 @@ function fakeTelegram({ initData, startParam, theme, scheme }) {
     setBottomBarColor(value) { calls.push(['setBottomBarColor', value]) },
     openLink(url) { calls.push(['openLink', url]) },
     openTelegramLink(url) { calls.push(['openTelegramLink', url]) },
+    sendData(data) { calls.push(['sendData', data]) },
     downloadFile(params, callback) { calls.push(['downloadFile', params]); setTimeout(() => callback(true), 50) },
     showConfirm(message, callback) { callback(true) },
     onEvent(name, fn) { (handlers[name] ||= []).push(fn) },
@@ -113,9 +115,9 @@ function fakeTelegram({ initData, startParam, theme, scheme }) {
   window.__tg = { calls, handlers, app, emit: (name) => (handlers[name] || []).forEach((fn) => fn()) }
 }
 
-async function open({ initData = 'auth_date=1&hash=fixture&user=%7B%22id%22%3A7700123%7D', startParam = '', theme = LIGHT, scheme = 'light', width = 390, sessionOf = null } = {}) {
+async function open({ initData = 'auth_date=1&hash=fixture&user=%7B%22id%22%3A7700123%7D', startParam = '', theme = LIGHT, scheme = 'light', width = 390, sessionOf = null, platform = '' } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' })
-  await context.addInitScript(fakeTelegram, { initData, startParam, theme, scheme })
+  await context.addInitScript(fakeTelegram, { initData, startParam, theme, scheme, platform })
   // `sessionOf`: someone already signed in in this web view (another Telegram account on the phone).
   let current = sessionOf
   const posted = []
@@ -132,6 +134,13 @@ async function open({ initData = 'auth_date=1&hash=fixture&user=%7B%22id%22%3A77
     const json = (value, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(value) })
     if (request.method() !== 'GET') posted.push([endpoint, request.postDataJSON?.() ?? null])
     if (endpoint === '/auth/telegram/miniapp') {
+      current = account
+      return json({ user: account })
+    }
+    // The keyboard button's sign-in: GOOD is a live one, anything else has aged out.
+    if (endpoint === '/auth/telegram/keyboard') {
+      if (request.postDataJSON()?.token !== 'GOOD')
+        return json({ error: { code: 'invalid_telegram_data', message: 'Telegram data is not valid.' } }, 401)
       current = account
       return json({ user: account })
     }
@@ -194,6 +203,38 @@ try {
     assert.equal(await page.locator('.sidebar, .app-topbar, .public-topbar').count(), 0, 'Telegram draws the top bar')
     assert.deepEqual(await page.locator('.tg-tabbar a span').allInnerTexts(), ['Bosh sahifa', 'Tarix', 'Profil'])
     checks.push('Signed in from the launch data, sent to the account’s language, three places and no website frame')
+    await context.close()
+  }
+
+  // Opened from the chat's keyboard button, the one below the message field: Telegram gives no launch
+  // data, so the button's address signs in and leaves the address at once; a stale one asks for a new button.
+  {
+    const { context, page, posted } = await open({ initData: '', platform: 'android' })
+    await page.goto(`${origin}/uz/app?tg_launch=GOOD`)
+    await page.locator('.tg-tabbar a').first().waitFor()
+    await settle(page)
+    assert.equal(posted.find(([endpoint]) => endpoint === '/auth/telegram/keyboard')?.[1]?.token, 'GOOD')
+    assert.equal(new URL(page.url()).searchParams.get('tg_launch'), null, 'the sign-in leaves the address')
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('tg-app')), true)
+    assert.equal(await page.locator('.sidebar, .app-topbar, .public-topbar').count(), 0, 'the Mini App frame')
+    assert.equal(posted.some(([endpoint]) => endpoint === '/auth/telegram/miniapp'), false)
+    await context.close()
+    const stale = await open({ initData: '', platform: 'android' })
+    await stale.page.goto(`${origin}/uz/app?tg_launch=OLD`)
+    const renew = stale.page.getByRole('button', { name: 'Yangi tugma olish' })
+    await renew.waitFor()
+    assert.match(await stale.page.locator('main').innerText(), /Bu tugma orqali endi kirib bo‘lmaydi/)
+    await renew.click()
+    assert.deepEqual(await calls(stale.page, 'sendData'), [['sendData', 'keyboard']])
+    await stale.context.close()
+    checks.push('From the keyboard button: its address signs in and leaves the address; a stale one asks the bot for a new button')
+  }
+  {
+    const { context, page, posted } = await open()
+    await page.goto(`${origin}/en/app`)
+    await page.waitForURL('**/uz/app')
+    await page.locator('.tg-tabbar a').first().waitFor()
+    await settle(page)
 
     const tokens = await page.evaluate(() => ['--paper', '--surface', '--ink', '--action', '--link'].map((name) => document.documentElement.style.getPropertyValue(name)))
     assert.deepEqual(tokens.slice(0, 3), ['#efeff4', '#ffffff', '#000000'])

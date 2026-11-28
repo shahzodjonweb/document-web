@@ -105,7 +105,9 @@ function telegramStub({ inside, scheme, version, platform, stable, safeBottom, k
   const app = {
     initData: inside ? 'fixture' : '',
     version,
-    platform,
+    // Telegram's script in a plain browser says `unknown`; a named client with no initData is the
+    // app opened from the chat's keyboard button (useTelegramApp insideTelegram).
+    platform: inside ? platform : 'unknown',
     colorScheme: scheme,
     viewportStableHeight: stable ?? window.innerHeight,
     safeAreaInset: { top: 0, bottom: safeBottom, left: 0, right: 0 },

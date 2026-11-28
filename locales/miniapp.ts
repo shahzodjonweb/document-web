@@ -4,6 +4,13 @@
  * own words are reused where the bot has them (telegram/invites.py: Free gift).
  */
 export const miniAppEntries: Record<string, [string, string, string]> = {
+  // The chat's keyboard button whose sign-in no longer works (layouts/default.vue signInKeyboard).
+  tgButtonExpired: [
+    'This button no longer signs you in. Get a new one from the bot.',
+    'Bu tugma orqali endi kirib bo‘lmaydi. Botdan yangisini oling.',
+    'Эта кнопка больше не выполняет вход. Получите новую в боте.',
+  ],
+  tgButtonRenew: ['Get a new button', 'Yangi tugma olish', 'Получить новую кнопку'],
   navProfile: ['Profile', 'Profil', 'Профиль'],
   language: ['Language', 'Til', 'Язык'],
   profileMore: ['More', 'Yana', 'Ещё'],
