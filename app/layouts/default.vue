@@ -190,6 +190,21 @@ async function changeLocale(event: Event) {
   }
   await navigateTo(localePath(value))
 }
+/**
+ * Inside Telegram one loading screen stands while the app opens: Telegram's own placeholder,
+ * which stays until `ready()`, and the splash server/plugins/telegram-script.ts puts up
+ * (`html.tg-boot`) for a client that shows the page sooner. Every step before the first
+ * screen (the page from the server, the frame, signing in, the account's language, the
+ * start screen) is drawn under it. Never more than BOOT_LIMIT, whatever fails on the way.
+ */
+const BOOT_LIMIT = 8000
+let booted = false
+function finishBoot() {
+  if (booted || !import.meta.client) return
+  booted = true
+  document.documentElement.classList.remove('tg-boot')
+  telegram.ready()
+}
 async function signInMiniApp() {
   if (!telegram.initData() || user.value || miniAppBusy.value) return
   miniAppError.value = ''
@@ -197,8 +212,6 @@ async function signInMiniApp() {
   try {
     await auth.startRequest('/auth/telegram/miniapp', { init_data: telegram.initData() })
     await auth.refreshAccount()
-    telegram.ready()
-    telegram.expand()
   } catch (error) {
     miniAppError.value = auth.errorMessage(error)
   } finally {
@@ -262,6 +275,7 @@ function openOutside(event: MouseEvent) {
   if (opened) event.preventDefault()
 }
 onMounted(async () => {
+  const bootLimit = setTimeout(finishBoot, BOOT_LIMIT)
   let saved = ''
   try {
     saved = localStorage.getItem('docmaster-theme') || ''
@@ -291,7 +305,6 @@ onMounted(async () => {
     } catch {}
   }
   ws.restoreDraft()
-  telegram.ready()
   telegram.expand()
   // The web view's cookies can outlive a switch of Telegram account on the phone: the
   // person Telegram opened the app for is the one signed in, never the last one.
@@ -321,6 +334,10 @@ onMounted(async () => {
     if (bare.value) plansWaiting = true
     else await ws.loadPlans().catch(() => {})
   } else await Promise.allSettled([ws.loadCatalog(), ws.loadPlans(), ws.loadAccount(), config])
+  // The first screen is in place, its data and all: now it is shown.
+  await nextTick()
+  clearTimeout(bootLimit)
+  finishBoot()
   if (user.value) {
     try {
       const pending = JSON.parse(sessionStorage.getItem('docmaster-pending-job') || 'null')

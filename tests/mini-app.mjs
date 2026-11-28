@@ -88,7 +88,14 @@ function fakeTelegram({ initData, startParam, theme, scheme, platform }) {
     themeParams: theme,
     viewportStableHeight: innerHeight,
     isVersionAtLeast: (version) => Number(version) <= 8.0,
-    ready() { calls.push(['ready']) },
+    // What was on screen when the app said it was ready: the loading screen gone, the first screen there.
+    ready() {
+      calls.push(['ready', {
+        loading: document.documentElement.classList.contains('tg-boot'),
+        tabs: document.querySelectorAll('.tg-tabbar a').length,
+        signIn: !!document.querySelector('.auth-panel, [data-testid="login-panel"]'),
+      }])
+    },
     expand() { calls.push(['expand']) },
     close() { calls.push(['close']) },
     setHeaderColor(value) { calls.push(['setHeaderColor', value]) },
@@ -113,6 +120,15 @@ function fakeTelegram({ initData, startParam, theme, scheme, platform }) {
   }
   window.Telegram = { WebApp: app }
   window.__tg = { calls, handlers, app, emit: (name) => (handlers[name] || []).forEach((fn) => fn()) }
+  // Before the app runs: is the one loading screen up, over the whole screen?
+  document.addEventListener('DOMContentLoaded', () => {
+    const splash = document.querySelector('.tg-splash')
+    const box = splash?.getBoundingClientRect()
+    window.__tg.atLoad = {
+      loading: document.documentElement.classList.contains('tg-boot'),
+      covers: !!splash && getComputedStyle(splash).display === 'flex' && box.width >= innerWidth && box.height >= innerHeight,
+    }
+  })
 }
 
 async function open({ initData = 'auth_date=1&hash=fixture&user=%7B%22id%22%3A7700123%7D', startParam = '', theme = LIGHT, scheme = 'light', width = 390, sessionOf = null, platform = '' } = {}) {
@@ -203,6 +219,12 @@ try {
     assert.equal(await page.locator('.sidebar, .app-topbar, .public-topbar').count(), 0, 'Telegram draws the top bar')
     assert.deepEqual(await page.locator('.tg-tabbar a span').allInnerTexts(), ['Bosh sahifa', 'Tarix', 'Profil'])
     checks.push('Signed in from the launch data, sent to the account’s language, three places and no website frame')
+    // One loading screen while it opens: up before the app runs, over the server's page, the sign-in and the
+    // move to the account's language; Telegram told it is ready once, with the first screen there.
+    assert.deepEqual(await page.evaluate(() => window.__tg.atLoad), { loading: true, covers: true })
+    assert.deepEqual(await calls(page, 'ready'), [['ready', { loading: false, tabs: 3, signIn: false }]])
+    assert.equal(await page.locator('.tg-splash').isVisible(), false)
+    checks.push('One loading screen while the Mini App opens; ready() once, with the first screen in place')
     await context.close()
   }
 
@@ -218,6 +240,9 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('tg-app')), true)
     assert.equal(await page.locator('.sidebar, .app-topbar, .public-topbar').count(), 0, 'the Mini App frame')
     assert.equal(posted.some(([endpoint]) => endpoint === '/auth/telegram/miniapp'), false)
+    // The same one loading screen: the sign-in and the address change are drawn under it.
+    assert.deepEqual(await page.evaluate(() => window.__tg.atLoad), { loading: true, covers: true })
+    assert.deepEqual(await calls(page, 'ready'), [['ready', { loading: false, tabs: 3, signIn: false }]])
     await context.close()
     const stale = await open({ initData: '', platform: 'android' })
     await stale.page.goto(`${origin}/uz/app?tg_launch=OLD`)
@@ -362,7 +387,8 @@ try {
     await page.locator('.auth-panel, .sidebar').first().waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('tg-app')), false)
     assert.equal(await page.locator('.tg-tabbar').count(), 0)
-    checks.push('Outside Telegram nothing changes')
+    assert.deepEqual(await page.evaluate(() => window.__tg.atLoad), { loading: false, covers: false })
+    checks.push('Outside Telegram nothing changes, and no loading screen')
     await context.close()
   }
 

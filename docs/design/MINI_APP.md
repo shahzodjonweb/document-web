@@ -24,6 +24,22 @@ Signing in:
 Sources: core.telegram.org/bots/webapps (the Web App API) and the TelegramUI kit's tokens,
 researched 2026-11-27.
 
+## Opening: one loading screen
+
+Opening takes a few steps (the page from the server, the frame, signing in, the account's
+language, a start screen), and each would draw a screen of its own. Inside Telegram one screen
+stands over them all (owner, 2026-11-28: "one loading screen instead of 2–3 glitching screens"):
+
+- Telegram's own placeholder: the app calls `WebApp.ready()` once, only when its first screen is
+  in place with its data (`layouts/default.vue` `finishBoot`, at most 8 s after mounting).
+- A splash for a client that shows the page sooner: `server/plugins/telegram-script.ts` adds,
+  on `/{locale}/app` pages only, a before-paint check (`#tgWebApp…` in the address or
+  sessionStorage, `tg_launch`, or a `WebApp` with initData or a named platform) that sets
+  `html.tg-boot`, and a full-screen splash (the icon and a spinner) in Telegram's background
+  and button colours from the address. `finishBoot` removes the class.
+
+A plain browser sees no splash.
+
 ## Frame
 
 - Telegram draws the top bar (the bot's name, Close, the ⋮ menu) and Back. The app draws no
