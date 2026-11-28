@@ -9,6 +9,8 @@ const auth = useAuthentication()
 const telegram = useTelegramApp()
 const editorFrame = useEditorFrame()
 const miniAppError = ref('')
+// The keyboard button's sign-in no longer works: the bot sends a fresh button when asked.
+const keyboardFailed = ref(false)
 const miniAppBusy = ref(false)
 const { user, sessionReady } = ws
 const isApp = computed(() => route.path.includes('/app'))
@@ -204,6 +206,25 @@ async function signInMiniApp() {
   }
 }
 /**
+ * The app opened from the chat's keyboard button, the one below the message field: Telegram
+ * gives it no `initData`, so the button's address carries the sign-in (telegram/keyboard.py).
+ * It always signs in, as the web view's cookies may hold another Telegram account's session.
+ */
+async function signInKeyboard(key: string) {
+  miniAppError.value = ''
+  keyboardFailed.value = false
+  miniAppBusy.value = true
+  try {
+    await auth.startRequest('/auth/telegram/keyboard', { token: key })
+    await auth.refreshAccount()
+  } catch {
+    keyboardFailed.value = true
+    miniAppError.value = t('tgButtonExpired')
+  } finally {
+    miniAppBusy.value = false
+  }
+}
+/**
  * Where `t.me/<bot>?startapp=…` leads: a bot message or a post can open one screen. Only
  * these names, and a task by its id; anything else is the home screen.
  */
@@ -274,6 +295,14 @@ onMounted(async () => {
   telegram.expand()
   // The web view's cookies can outlive a switch of Telegram account on the phone: the
   // person Telegram opened the app for is the one signed in, never the last one.
+  // From the keyboard button: its sign-in leaves the address first, so it is never shared or kept.
+  const key = telegram.launchKey()
+  if (key) {
+    const query = { ...route.query }
+    delete query.tg_launch
+    await navigateTo({ path: route.path, query, hash: route.hash }, { replace: true })
+    await signInKeyboard(key)
+  }
   const launchedAs = telegram.telegramUserId()
   if (tg.value && user.value && launchedAs && String(user.value.telegram_user_id || '') !== launchedAs)
     await ws.logout().catch(() => {})
@@ -408,7 +437,9 @@ onBeforeUnmount(() => document.removeEventListener('click', openOutside, true))
         :class="[framed ? 'main-content' : 'public-content', { 'main-content-wide': framed && isEditor }]"
       >
         <ErrorBanner v-if="miniAppError && !user" :message="miniAppError"
-          ><button class="text-link" :disabled="miniAppBusy" @click="signInMiniApp">
+          ><button v-if="keyboardFailed" class="text-link" @click="telegram.askForButton()">
+            {{ t('tgButtonRenew') }}</button
+          ><button v-else class="text-link" :disabled="miniAppBusy" @click="signInMiniApp">
             {{ t('retry') }}
           </button></ErrorBanner
         >

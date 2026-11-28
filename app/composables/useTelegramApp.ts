@@ -2,7 +2,10 @@
  * The one reader of `window.Telegram.WebApp`.
  *
  * Telegram's script is on every page and makes a `WebApp` even in a plain browser,
- * so "inside Telegram" means it was given `initData`. Everything else is asked of
+ * so "inside Telegram" means it was given `initData`, or it names a Telegram client:
+ * the chat's keyboard button (the «DOC Master mini-app» button below the message
+ * field) opens the app with no `initData`, and its address carries a sign-in of its
+ * own instead (`launchKey`). A plain browser's `platform` is `unknown`. Everything else is asked of
  * the version the client says it runs, as an older client warns or throws on a
  * call it does not know. The versions are core.telegram.org/bots/webapps's own.
  *
@@ -89,6 +92,13 @@ interface Layer {
 
 const webApp = (): any => (import.meta.client ? ((window as any).Telegram?.WebApp ?? null) : null)
 const isVersionAtLeast = (version: string) => webApp()?.isVersionAtLeast?.(version) === true
+const insideTelegram = (): boolean => {
+  const app = webApp()
+  if (!app) return false
+  if (app.initData) return true
+  const platform = String(app.platform || 'unknown')
+  return platform !== 'unknown'
+}
 
 const miniApp = ref(false)
 const layers = shallowRef<Layer[]>([])
@@ -171,7 +181,7 @@ function startDriving() {
   driving = true
   // Telegram's script is deferred like the app itself, and may run just after it.
   if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', () => (miniApp.value = !!webApp()?.initData), {
+    document.addEventListener('DOMContentLoaded', () => (miniApp.value = insideTelegram()), {
       once: true,
     })
   effectScope(true).run(() => {
@@ -290,7 +300,7 @@ function applyTelegramTheme() {
 }
 
 export function useTelegramApp() {
-  miniApp.value = !!webApp()?.initData
+  miniApp.value = insideTelegram()
   startDriving()
 
   function ready() {
@@ -514,6 +524,25 @@ export function useTelegramApp() {
   const telegramUserId = (): string => String(webApp()?.initDataUnsafe?.user?.id || '')
   /** Telegram's phone, desktop or web client: `ios`, `android`, `tdesktop`, `macos`, `weba`… */
   const platform = (): string => String(webApp()?.platform || '')
+  /**
+   * The sign-in the chat's keyboard button carries in its address (`tg_launch`), as Telegram
+   * gives an app opened from a keyboard no `initData`. Read once; the caller takes it off the address.
+   */
+  const launchKey = (): string => {
+    if (!miniApp.value || webApp()?.initData) return ''
+    try {
+      return new URL(window.location.href).searchParams.get('tg_launch') || ''
+    } catch {
+      return ''
+    }
+  }
+  /** Asks the bot for a fresh keyboard button (telegram/keyboard.py ASK); Telegram closes the app. */
+  function askForButton(): boolean {
+    const app = miniApp.value && !webApp()?.initData ? webApp() : null
+    if (!app?.sendData) return false
+    app.sendData('keyboard')
+    return true
+  }
 
   /** A t.me link inside Telegram itself, the Mini App left open. False where Telegram cannot. */
   function openTelegramLink(url: string): boolean {
@@ -553,8 +582,9 @@ export function useTelegramApp() {
    */
   function ensureWriteAccess(): Promise<boolean> {
     const app = miniApp.value ? webApp() : null
-    // Telegram sends the flag only when it is true.
-    if (!app || app.initDataUnsafe?.user?.allows_write_to_pm === true || !isVersionAtLeast(WRITE_ACCESS))
+    // Telegram sends the flag only when it is true. Opened from the chat's keyboard button (no
+    // initData), the bot that sent the button can write to that chat already.
+    if (!app || !app.initData || app.initDataUnsafe?.user?.allows_write_to_pm === true || !isVersionAtLeast(WRITE_ACCESS))
       return Promise.resolve(true)
     return new Promise((resolve) => {
       try {
@@ -611,6 +641,8 @@ export function useTelegramApp() {
     startParam,
     telegramUserId,
     platform,
+    launchKey,
+    askForButton,
     openTelegramLink,
     canDownload,
     downloadFile,
