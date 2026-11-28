@@ -19,6 +19,26 @@ const aiShortcuts = computed(() =>
     : [],
 )
 /*
+ * AI PDF and AI Slides are shown as categories: the kinds the bot lists, each a link to
+ * its place on Create (studio/CategoryShortcut.vue). A service with no list (the owner's
+ * switch off) keeps its one card; until the lists are in, the kinds are placeholders.
+ */
+const categories = useStudioCategories()
+const CATEGORY_LEADS: Record<string, string> = { 'ai.pdf_topic': 'homeCatPdf', 'ai.pptx': 'homeCatSlides' }
+function kinds(featureId: string) {
+  if (!CATEGORY_LEADS[featureId]) return undefined
+  if (!categories.ready.value) return null
+  const nodes = categories.list(featureId)
+  return nodes.length ? nodes : undefined
+}
+watch(
+  aiShortcuts,
+  (list) => {
+    if (import.meta.client && list.some((feature) => CATEGORY_LEADS[feature.id])) categories.load()
+  },
+  { immediate: true },
+)
+/*
  * Inside Telegram Home is the bot's main menu as a screen: the AI services, PDF from
  * photos and Invite friends sit at the top, as the bot's own buttons do.
  */
@@ -67,17 +87,25 @@ watch(gate, (value) => {
       <h2>{{ t('navCreate') }}</h2>
     </div>
     <div class="ai-shortcuts">
-      <NuxtLink
-        v-for="feature in aiShortcuts"
-        :key="feature.id"
-        :to="path(`/app/create?feature=${encodeURIComponent(feature.id)}`)"
-        class="ai-shortcut panel"
-        ><span class="tool-icon ai"><AppIcon name="sparkle" :size="22" /></span
-        ><span class="ai-shortcut-copy"
-          ><strong>{{ name(feature.id, feature.name) }}</strong
-          ><span>{{ description(feature.id) }}</span></span
-        ><AppIcon class="tool-arrow" name="right" :size="18"
-      /></NuxtLink>
+      <template v-for="feature in aiShortcuts" :key="feature.id">
+        <StudioCategoryShortcut
+          v-if="kinds(feature.id) !== undefined"
+          :feature-id="feature.id"
+          :title="name(feature.id, feature.name)"
+          :lead="t(CATEGORY_LEADS[feature.id]!)"
+          :nodes="kinds(feature.id) ?? null"
+        />
+        <NuxtLink
+          v-else
+          :to="path(`/app/create?feature=${encodeURIComponent(feature.id)}`)"
+          class="ai-shortcut panel"
+          ><span class="tool-icon ai"><AppIcon name="sparkle" :size="22" /></span
+          ><span class="ai-shortcut-copy"
+            ><strong>{{ name(feature.id, feature.name) }}</strong
+            ><span>{{ description(feature.id) }}</span></span
+          ><AppIcon class="tool-arrow" name="right" :size="18"
+        /></NuxtLink>
+      </template>
     </div>
   </section>
   <div v-if="tg" class="tg-shortcuts">
