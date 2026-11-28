@@ -303,6 +303,44 @@ try {
     await context.close()
   }
 
+  // Home: AI PDF and AI Slides as categories (owner, 2026-11-28), each kind a link straight to its place on Create.
+  {
+    const { context, page } = await open()
+    await page.goto(`${origin}/uz/app`)
+    const pdfCard = page.getByTestId('home-categories-ai.pdf_topic')
+    await pdfCard.locator('a.ai-category-item').first().waitFor()
+    assert.match(await pdfCard.innerText(), /Qanday PDF kerakligini tanlang — tezda tayyorlab beramiz\./)
+    assert.deepEqual(await pdfCard.locator('.ai-category-label').allInnerTexts(), pdfTop.map((node) => node.label))
+    const slidesCard = page.getByTestId('home-categories-ai.pptx')
+    assert.match(await slidesCard.innerText(), /Qanday taqdimot kerakligini tanlang/)
+    assert.deepEqual(await slidesCard.locator('.ai-category-label').allInnerTexts(), fixture.uz['ai.pptx'].map((node) => node.label))
+    assert.equal(await page.locator('a.ai-shortcut').count(), 1, 'CV, with no list, keeps its one card')
+    assert.deepEqual(await serious(page, '.ai-shortcuts'), [], 'the cards pass axe')
+    const box = await pdfCard.locator('a.ai-category-item').first().boundingBox()
+    assert.ok(box.height >= 44, 'each kind is a full tap target')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll')
+    await shot(page, 'home-categories-light')
+    await page.getByTestId('home-category-pdf.kurs_ishi').click()
+    await page.getByTestId('category-screen').waitFor()
+    assert.equal(await page.locator('h1').first().innerText(), 'Kurs ishi')
+    await page.goto(`${origin}/uz/app`)
+    await page.getByTestId('home-category-pdf.biz').click()
+    await page.locator('[data-screen="group"]').waitFor()
+    assert.equal(await page.locator('.category-head h1').innerText(), 'Biznes va ish')
+    await page.goto(`${origin}/uz/app`)
+    await page.getByTestId('home-categories-ai.pdf_topic').locator('[data-kind="other"]').click()
+    await page.locator('.studio-steps, .studio-head').first().waitFor()
+    assert.equal(await page.getByTestId('category-picker').count(), 0, 'Boshqa is the description, no list')
+    await context.close()
+    const dark = await open({ theme: DARK, scheme: 'dark' })
+    await dark.page.goto(`${origin}/uz/app`)
+    await dark.page.getByTestId('home-categories-ai.pptx').locator('a.ai-category-item').first().waitFor()
+    assert.deepEqual(await serious(dark.page, '.ai-shortcuts'), [], 'dark: the cards pass axe')
+    await shot(dark.page, 'home-categories-dark')
+    await dark.context.close()
+    checks.push('Home shows AI PDF and AI Slides as categories; a kind opens its screen, a group its list, Boshqa the form')
+  }
+
   // No list from the server (switched off, or an older server): today's form at once.
   {
     const { context, page } = await open({ lists: { 'ai.pdf_topic': [], 'ai.pptx': [] } })

@@ -5,6 +5,7 @@ const router = useRouter()
 const { t, count, path, locale, localePath } = useLocale()
 const ws = useWorkspace()
 const studio = useStudio()
+const categories = useStudioCategories()
 const auth = useAuthentication()
 const telegram = useTelegramApp()
 const editorFrame = useEditorFrame()
@@ -333,7 +334,15 @@ onMounted(async () => {
     await Promise.allSettled([ws.loadCatalog(), ws.loadAccount(), config])
     if (bare.value) plansWaiting = true
     else await ws.loadPlans().catch(() => {})
-  } else await Promise.allSettled([ws.loadCatalog(), ws.loadPlans(), ws.loadAccount(), config])
+  } else
+    await Promise.allSettled([
+      ws.loadCatalog(),
+      ws.loadPlans(),
+      ws.loadAccount(),
+      config,
+      // Home shows AI PDF's and AI Slides' kinds: read with the rest, so it opens whole.
+      view.value === '/app' ? categories.load() : null,
+    ])
   // The first screen is in place, its data and all: now it is shown.
   await nextTick()
   clearTimeout(bootLimit)

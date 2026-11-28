@@ -115,6 +115,13 @@ review shows only when it has something to say (the weekly limit, a clamped coun
 Back walks up category → group → list before it leaves Create. With no list from the server,
 Create is today's form. In a browser the page draws its own button and back link.
 
+On Home, AI PDF and AI Slides are shown as categories too (owner, 2026-11-28): the card says
+«Qanday PDF/taqdimot kerakligini tanlang — tezda tayyorlab beramiz» and lists the kinds, two to
+a row (`studio/CategoryShortcut.vue`), each a link straight to its place on Create:
+`?category=`, a group's list `?group=`, Boshqa `?other=1`. The lists are read with the rest
+while the app opens on Home, so the card is whole when the loading screen lifts; a service
+with no list keeps its one card.
+
 ## Known limits
 
 - Telegram Web (web.telegram.org) runs the app in an iframe, where browsers may refuse the

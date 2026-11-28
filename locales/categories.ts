@@ -44,6 +44,17 @@ export const categoryEntries: Record<string, [string, string, string]> = {
     'Любая презентация — опишите её сами',
   ],
   studioCatOtherGroup: ['Describe it yourself', 'O‘zingiz yozib bering', 'Опишите сами'],
+  // Home's AI PDF and AI Slides cards, shown as categories (studio/CategoryShortcut.vue).
+  homeCatPdf: [
+    'Pick the kind of document — we’ll have it ready fast.',
+    'Qanday PDF kerakligini tanlang — tezda tayyorlab beramiz.',
+    'Выберите тип документа — быстро подготовим.',
+  ],
+  homeCatSlides: [
+    'Pick the kind of presentation — we’ll have it ready fast.',
+    'Qanday taqdimot kerakligini tanlang — tezda tayyorlab beramiz.',
+    'Выберите тип презентации — быстро подготовим.',
+  ],
   studioCatBack: ['All kinds', 'Barcha turlar', 'Все типы'],
   studioCatDescribe: ['Description', 'Tavsif', 'Описание'],
   studioCatAddFile: ['Add a file', 'Fayl qo‘shish', 'Добавить файл'],

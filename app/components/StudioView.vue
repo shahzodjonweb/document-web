@@ -1029,9 +1029,10 @@ async function adoptLinkedFiles() {
  * description already on its way here (the guide, Make again, a bot file) goes
  * straight to today's form.
  */
-const pickGroup = ref('')
+// Home links straight to a kind: `?category=`, a group's list `?group=`, or Boshqa `?other=1`.
+const pickGroup = ref(String(route.query.group || ''))
 const pickCategory = ref(String(route.query.category || ''))
-const pickOther = ref(!!form.prompt.trim() || !!route.query.file_id)
+const pickOther = ref(!!form.prompt.trim() || !!route.query.file_id || route.query.other === '1')
 const categoryFeature = computed(() => (CATEGORY_FEATURES as readonly string[]).includes(form.feature_id))
 /** The list in front of this service now: none for a draft, a change, or a service without one. */
 const categoryList = computed<StudioCategory[]>(() =>
@@ -1041,7 +1042,8 @@ const categoryList = computed<StudioCategory[]>(() =>
 const category = computed<StudioCategory | null>(() => {
   if (revising.value) return null
   const id = draft.value ? String(draft.value.options?.category || '') : pickCategory.value
-  return id ? categories.find(form.feature_id, id) : null
+  const node = id ? categories.find(form.feature_id, id) : null
+  return node?.kind === 'category' ? node : null
 })
 const categoryGroup = computed(() => (category.value ? categories.groupOf(form.feature_id, category.value.id) : null))
 const openGroup = computed(() =>
@@ -1103,7 +1105,8 @@ watch(
 watch(
   () => categories.ready.value,
   (ready) => {
-    if (ready && pickCategory.value && !categories.find(form.feature_id, pickCategory.value)) pickCategory.value = ''
+    if (ready && pickCategory.value && categories.find(form.feature_id, pickCategory.value)?.kind !== 'category')
+      pickCategory.value = ''
   },
 )
 // Another service is another list: its own top, and nothing picked in the last one.

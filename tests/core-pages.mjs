@@ -80,6 +80,8 @@ await context.route(`${origin}/api/v1/**`, async (route) => {
   if (endpoint === '/plans') return json({ plans, currency: 'UZS', period_seconds: 2592000, draft: false })
   if (endpoint === '/usage') return json(usage)
   if (endpoint === '/channels') return json({ required: false, joined: true, channels: [] })
+  // Home reads AI PDF's and AI Slides' kinds with the rest: none, so its cards stay as they were.
+  if (endpoint === '/studio/categories') return json({ features: {} })
   if (endpoint === '/studio/config')
     return json({
       provider: { mode: 'openai', configured: true },
