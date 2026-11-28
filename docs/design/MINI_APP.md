@@ -1,15 +1,25 @@
 # The app inside Telegram (Mini App)
 
 The bot opens this web app inside Telegram, always (there is no switch; the bot keeps working
-beside it): from the chat's menu button **DOC Master mini-app**, the one button Telegram keeps
-beside the message field, from the bot's **📱 Open app** buttons, and, as before, from the
-editor's and deck/CV setup's own buttons. It needs the HTTPS address on Admin → Integrations →
-Telegram bot. It is the same `/{locale}/app` as the website, signed in from Telegram's launch
-data (`POST /auth/telegram/miniapp`), with a frame of its own. Nothing changes in a plain browser.
+beside it): from the one button below the message field, **DOC Master mini-app** (the owner's,
+2026-11-28: a reply-keyboard button, as other bots have; the menu button beside the field, with
+those words, took the field's room, and is Telegram's Menu with the commands again), from the
+bot's **📱 Open app** buttons, and, as before, from the editor's and deck/CV setup's own buttons.
+It needs the HTTPS address on Admin → Integrations → Telegram bot. It is the same `/{locale}/app`
+as the website, with a frame of its own. Nothing changes in a plain browser.
 
-A reply-keyboard button (under the message field) cannot be the way in: Telegram opens an app
-from a keyboard button without launch data, only able to send data back to the bot, so the
-customer would not be signed in. The menu button opens it as an inline button does, signed in.
+Signing in:
+
+- **Inline buttons** open it with Telegram's launch data: `POST /auth/telegram/miniapp`.
+- **The keyboard button** opens it with none (Telegram gives an app opened from a keyboard no
+  initData), so "inside Telegram" also means a named Telegram client (`WebApp.platform` is
+  `unknown` only in a plain browser), and the button's address carries a signed sign-in,
+  `tg_launch` (document-platform `telegram/keyboard.py`, `identity.keyboard_token`: the account
+  and its auth_version, 180 days). The layout takes it off the address first, then trades it at
+  `POST /auth/telegram/keyboard`, replacing any other account's session in the web view. One that
+  no longer works offers «Yangi tugma olish»: `WebApp.sendData('keyboard')`, and the bot sends a
+  fresh button (Telegram closes the app). The bot sends the button at /start, once to every chat,
+  and again before it ages out.
 
 Sources: core.telegram.org/bots/webapps (the Web App API) and the TelegramUI kit's tokens,
 researched 2026-11-27.
@@ -48,7 +58,7 @@ text is 4.2:1 in light and 3.5:1 in dark). The website's theme picker is hidden 
 
 ## Language
 
-The menu button opens one address for everyone, so inside Telegram the **account's language
+The bot's buttons open one address for everyone, so inside Telegram the **account's language
 leads**: the app moves to it after signing in, and never rewrites the account's language from
 the address (the website does the opposite). Profile's Language row changes both.
 
