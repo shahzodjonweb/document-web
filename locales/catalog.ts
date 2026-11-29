@@ -434,6 +434,23 @@ const entries: Record<string, [string, string, string]> = {
     'Оптимизирует структуру PDF, сохраняя текст и векторы. Если файл уже оптимизирован, лимит не расходуется.',
   ],
   paperSize: ['Paper size', 'Qog‘oz o‘lchami', 'Размер бумаги'],
+  // Images to PDF: AI scan is off unless turned on.
+  aiScan: ['AI scan', 'AI skaner', 'ИИ-сканер'],
+  aiScanOffHint: [
+    'Photos go into the PDF as they are. Turn on to straighten and clean photos of documents.',
+    'Suratlar PDFga o‘zgarishsiz joylanadi. Hujjat suratlarini tekislash va tozalash uchun yoqing.',
+    'Фото попадают в PDF как есть. Включите, чтобы выровнять и очистить фото документов.',
+  ],
+  aiScanOnHint: [
+    'Photos of documents are straightened, cleaned and matched to A4, Letter or Legal. Other photos stay as they are.',
+    'Hujjat suratlari tekislanadi, tozalanadi va A4, Letter yoki Legal o‘lchamiga moslanadi. Boshqa suratlar o‘zgarishsiz qoladi.',
+    'Фото документов выравниваются, очищаются и подгоняются под A4, Letter или Legal. Остальные фото остаются как есть.',
+  ],
+  fitPageHint: [
+    'Each page takes the shape of its photo.',
+    'Har bir sahifa o‘z suratining shaklini oladi.',
+    'Каждая страница повторяет форму своего фото.',
+  ],
   scanFitPage: [
     'Automatic page size',
     'Avtomatik sahifa o‘lchami',

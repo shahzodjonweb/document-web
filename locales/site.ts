@@ -2149,9 +2149,9 @@ export const site = {
   siteToolJpgToPdfName: ['JPG to PDF', 'Rasmni PDF qilish', 'JPG в PDF'],
   siteToolJpgToPdfLine: ['Turn photos into one PDF', 'Suratlardan bitta PDF yarating', 'Фото — в один PDF'],
   siteToolJpgToPdfDesc: [
-    'JPG, PNG or WEBP into a PDF, photos straightened',
-    'JPG, PNG yoki WEBPdan PDF, hujjat suratlari tekislanadi',
-    'JPG, PNG, WEBP в PDF с выравниванием фото',
+    'JPG, PNG or WEBP into a PDF, AI scan if you want it',
+    'JPG, PNG yoki WEBPdan PDF, xohlasangiz AI skaner bilan',
+    'JPG, PNG, WEBP в PDF, по желанию с ИИ-сканером',
   ],
   siteToolJpgToPdfH1: [
     'Convert images to PDF',
@@ -2159,13 +2159,13 @@ export const site = {
     'Конвертировать фото и JPG в PDF',
   ],
   siteToolJpgToPdfLead: [
-    'Photograph a contract, receipts or homework and get a neat PDF. Photos of documents are straightened automatically, so phone shots look like scanned pages.',
-    'Shartnoma, cheklar yoki uy vazifasini suratga oling va ozoda PDF oling. Hujjat suratlari avtomatik tekislanadi, shuning uchun telefonda olingan surat skanerlangandek ko‘rinadi.',
-    'Сфотографируйте договор, чеки или домашнее задание и получите аккуратный PDF. Фото документов выравниваются автоматически и выглядят как скан.',
+    'Photograph a contract, receipts or homework and get a neat PDF. Turn on AI scan and photos of documents are straightened and cleaned, so phone shots look like scanned pages.',
+    'Shartnoma, cheklar yoki uy vazifasini suratga oling va ozoda PDF oling. AI skanerni yoqsangiz, hujjat suratlari tekislanadi va tozalanadi, telefonda olingan surat skanerlangandek ko‘rinadi.',
+    'Сфотографируйте договор, чеки или домашнее задание и получите аккуратный PDF. Включите ИИ-сканер, и фото документов выровняются, очистятся и будут выглядеть как скан.',
   ],
   siteToolJpgToPdfChip1: ['JPG, PNG and WEBP', 'JPG, PNG va WEBP', 'JPG, PNG и WEBP'],
   siteToolJpgToPdfChip2: ['Up to 50 images', '50 tagacha rasm', 'До 50 изображений'],
-  siteToolJpgToPdfChip3: ['Photos straightened', 'Suratlar tekislanadi', 'Фото выравниваются'],
+  siteToolJpgToPdfChip3: ['AI scan', 'AI skaner', 'ИИ-сканер'],
   siteToolJpgToPdfDropTitle: ['Add your images', 'Rasmlaringizni qo‘shing', 'Добавьте изображения'],
   siteToolJpgToPdfDropButton: ['Choose images', 'Rasm tanlash', 'Выбрать изображения'],
   siteToolJpgToPdfDropNote: [
@@ -2192,9 +2192,9 @@ export const site = {
   ],
   siteToolJpgToPdfStep3Title: ['Download the PDF', 'PDFni yuklab oling', 'Скачайте PDF'],
   siteToolJpgToPdfStep3Text: [
-    'Document photos come out straightened, ready to send.',
-    'Hujjat suratlari tekislangan holda chiqadi va yuborishga tayyor bo‘ladi.',
-    'Фото документов получаются выровненными и готовыми к отправке.',
+    'With AI scan on, document photos come out straightened, ready to send.',
+    'AI skaner yoqilgan bo‘lsa, hujjat suratlari tekislangan holda chiqadi va yuborishga tayyor bo‘ladi.',
+    'С ИИ-сканером фото документов получаются выровненными и готовыми к отправке.',
   ],
   siteToolJpgToPdfDetailsTitle: [
     'Phone photos that look scanned',
@@ -2202,9 +2202,9 @@ export const site = {
     'Фото с телефона как скан',
   ],
   siteToolJpgToPdfDetailsBody: [
-    'When a photo shows a document, its edges are found and the page is straightened. Other images keep their shape. Pages fit the picture by default, or you can choose A4, Letter or the original size.',
-    'Suratda hujjat bo‘lsa, uning chetlari topiladi va sahifa tekislanadi. Boshqa rasmlar o‘z shaklini saqlaydi. Sahifa odatda rasmga moslashadi, xohlasangiz A4, Letter yoki asl o‘lchamni tanlang.',
-    'Если на фото документ, его края находятся, а страница выравнивается. Остальные изображения сохраняют форму. По умолчанию страница подстраивается под снимок, но можно выбрать A4, Letter или исходный размер.',
+    'Turn on AI scan, and when a photo shows a document its edges are found and the page is straightened. Other images keep their shape, and with AI scan off every photo goes in as it is. Pages fit the picture by default, or you can choose A4, Letter or the original size.',
+    'AI skaner yoqilgan bo‘lsa, suratdagi hujjatning chetlari topiladi va sahifa tekislanadi. Boshqa rasmlar o‘z shaklini saqlaydi, AI skaner o‘chiq bo‘lsa esa barcha suratlar o‘zgarishsiz joylanadi. Sahifa odatda rasmga moslashadi, xohlasangiz A4, Letter yoki asl o‘lchamni tanlang.',
+    'С включённым ИИ-сканером у фото документа находятся края, а страница выравнивается. Остальные изображения сохраняют форму, а без ИИ-сканера все фото попадают в PDF как есть. По умолчанию страница подстраивается под снимок, но можно выбрать A4, Letter или исходный размер.',
   ],
   siteToolJpgToPdfTip1: [
     'On your phone, the Telegram bot is the quickest route: send it photos and get a PDF back.',

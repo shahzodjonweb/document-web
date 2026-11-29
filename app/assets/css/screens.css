@@ -1726,6 +1726,10 @@
   height: 18px;
   accent-color: var(--action);
 }
+.check-label.ai-scan-toggle {
+  margin-bottom: 0;
+  font-weight: 600;
+}
 .theme-options {
   clear: both;
   display: grid;

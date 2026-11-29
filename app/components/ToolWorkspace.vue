@@ -105,6 +105,8 @@ watch(
       if (!param.value.paper_size) param.value.paper_size = 'fit'
       if (param.value.orientation === undefined) param.value.orientation = 'auto'
       if (param.value.margin === undefined) param.value.margin = 0
+      // AI scan is off unless the customer turns it on.
+      if (param.value.ai_scan === undefined) param.value.ai_scan = false
     }
     if (props.toolId === 'pdf.to_images' && !param.value.format) {
       param.value.format = 'png'
@@ -479,6 +481,13 @@ telegram.usePrimaryAction('tool', () => {
           </select></label
         >
         <template v-if="isImages">
+          <div class="form-field">
+            <label class="check-label ai-scan-toggle"
+              ><input v-model="param.ai_scan" type="checkbox" data-testid="ai-scan" /><span>{{
+                t('aiScan')
+              }}</span></label
+            ><small>{{ param.ai_scan ? t('aiScanOnHint') : t('aiScanOffHint') }}</small>
+          </div>
           <label class="form-field"
             ><span>{{ t('paperSize') }}</span
             ><select v-model="param.paper_size">
@@ -487,7 +496,9 @@ telegram.usePrimaryAction('tool', () => {
               <option>Letter</option>
               <option value="original">{{ t('original') }}</option>
             </select
-            ><small v-if="param.paper_size === 'fit'">{{ t('scanFitPageHint') }}</small></label
+            ><small v-if="param.paper_size === 'fit'">{{
+              param.ai_scan ? t('scanFitPageHint') : t('fitPageHint')
+            }}</small></label
           >
           <details class="advanced-options">
             <summary>{{ t('advancedOptions') }}</summary>
