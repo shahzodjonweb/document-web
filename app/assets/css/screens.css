@@ -1632,14 +1632,135 @@
   gap: var(--space-3);
   padding-top: var(--space-2);
 }
+/* How the service did (JobRating.vue): five stars under the result, quiet beside it. */
+.job-rating {
+  padding: var(--space-5) var(--space-6);
+}
+.job-rating.compact {
+  padding: var(--space-2) var(--space-6);
+}
+.job-rating-head h2 {
+  font-size: var(--text-md);
+}
+.job-rating-head p {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 14px;
+}
+.job-rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.job-rating-head + .job-rating-row {
+  margin-top: var(--space-2);
+}
+.job-rating-label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.job-rating-stars {
+  display: flex;
+  /* The first star lines up with the words above it, not its touch target's edge. */
+  margin-left: -9px;
+}
+.job-rating.compact .job-rating-stars {
+  margin-left: -8px;
+}
+.job-rating-star {
+  width: 46px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted);
+  outline-offset: -2px;
+}
+.job-rating.compact .job-rating-star {
+  width: 44px;
+  height: 44px;
+}
+.job-rating-star svg {
+  fill: transparent;
+  transition:
+    fill var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.job-rating-star.lit {
+  color: var(--star);
+}
+.job-rating-star.lit svg {
+  fill: var(--star);
+}
+.job-rating-star:active svg {
+  transform: scale(0.88);
+}
+.job-rating-row .text-link {
+  min-height: 44px;
+  margin-left: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+}
+/* "Not now" steps aside to the row's end, in the page's quietest ink. */
+.job-rating-row .job-rating-later {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 500;
+}
+.job-rating-row .job-rating-later:hover {
+  color: var(--link);
+}
+.job-rating-note:not(:empty) {
+  margin-top: var(--space-1);
+  color: var(--success-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.job-rating.compact .job-rating-note:not(:empty) {
+  margin: 0 0 var(--space-2);
+}
+.job-rating-comment {
+  margin-top: var(--space-3);
+}
+.job-rating-comment .form-field {
+  margin-bottom: var(--space-3);
+}
+.job-rating-comment textarea {
+  resize: vertical;
+}
+.job-rating .error-banner {
+  margin: var(--space-3) 0 0;
+}
+.job-rating.compact .error-banner {
+  margin-bottom: var(--space-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-rating-star svg {
+    transition: none;
+  }
+  .job-rating-star:active svg {
+    transform: none;
+  }
+}
 
 @media (max-width: 760px) {
   .job-row {
     padding: var(--space-3);
   }
   .result-panel,
-  .revise-panel {
+  .revise-panel,
+  .job-rating {
     padding: var(--space-4);
+  }
+  .job-rating.compact {
+    padding: var(--space-2) var(--space-4);
   }
   .artifact-row {
     flex-wrap: wrap;

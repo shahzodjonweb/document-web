@@ -1209,6 +1209,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Rate the service that made this task's file, 1 to 5 stars, change the stars, add a comment, or put the question off. Any finished task with a file may be rated, asked or not. `job_not_rateable` (409) for one that is not; `invalid_request` for a comment or `dismiss` alone on a task with no rating. */
+        post: operations["rateJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -2368,11 +2385,27 @@ export interface components {
             }[];
             /** @description The pages, numbered as uploaded, that became pictures in a send from the editor. */
             rasterized_pages?: number[];
+            /** @description Only from `GET /jobs/{id}`: how the service that made this task's file was rated, null for a task that is not rated (not succeeded, no file, an outline, or slides sent again from the deck editor). */
+            rating?: components["schemas"]["JobRating"] | null;
             /** Format: date-time */
             started_at?: string | null;
             /** @enum {unknown} */
             status: "queued" | "running" | "finalizing" | "succeeded" | "failed" | "canceled" | "expired" | "no_op";
             warnings: string[];
+        };
+        JobRating: {
+            /** @description Ask for stars now: the question was asked (in the bot, or by opening this page within a day of the task finishing, which asks it) and is neither answered nor put off. A person is asked about one service at most once a fortnight, and at most once a day in all. */
+            ask: boolean;
+            /** @description Rated below five stars: ask what to improve. */
+            asks_comment: boolean;
+            /** @description Its AI category, empty for none. */
+            category: string;
+            comment: string;
+            /** Format: date-time */
+            rated_at: string | null;
+            /** @description The feature id the task was made with. */
+            service: string;
+            stars: number | null;
         };
         LatinPreview: {
             changed: boolean;
@@ -8721,6 +8754,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rateJob: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description What to improve; kept up to 1000 characters, replacing the last one. Only once there are stars. */
+                    comment?: string;
+                    /** @description "Not now": the question is not asked again for this task. */
+                    dismiss?: boolean;
+                    stars?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRating"];
                 };
             };
             /** @description Invalid request */
