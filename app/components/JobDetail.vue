@@ -391,6 +391,13 @@ function servable(artifact: any) {
         </p>
       </section>
       <p v-for="warning in job.warnings" :key="warning" class="info-banner">{{ t(warning) }}</p>
+      <!-- How the service did: asked when the server says so, or the stars given before. -->
+      <JobRating
+        v-if="success && job.rating && (job.rating.ask || job.rating.stars != null)"
+        :key="job.id"
+        :job-id="job.id"
+        :rating="job.rating"
+      />
       <!-- Say what should change; everything unmentioned stays as it is. -->
       <section v-if="reviseDraftId" class="panel revise-panel" data-testid="job-revise">
         <h3><AppIcon name="edit" :size="18" />{{ t('reviseTitle') }}</h3>

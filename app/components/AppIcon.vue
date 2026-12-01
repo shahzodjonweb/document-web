@@ -115,6 +115,7 @@ import {
   IdCard,
   Paperclip,
   Target,
+  Star,
 } from 'lucide-vue-next'
 const props = withDefaults(defineProps<{ name: string; size?: number }>(), { size: 20 })
 const icons: Record<string, any> = {
@@ -236,6 +237,8 @@ const icons: Record<string, any> = {
   paperclip: Paperclip,
   target: Target,
   palette: Palette,
+  // A task's rating (JobRating): filled by its stylesheet, not here.
+  star: Star,
 }
 </script>
 <template>

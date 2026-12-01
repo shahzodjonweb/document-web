@@ -89,7 +89,24 @@ export interface Job {
   parameters?: Record<string, unknown>
   error?: unknown
   warnings?: string[]
+  /** Only from `GET /jobs/{id}`: null for a task that is not rated (not succeeded, no file, an outline). */
+  rating?: JobRating | null
   [key: string]: unknown
+}
+/**
+ * How the service that made a task's file was rated (`POST /jobs/{id}/rating`).
+ * `ask`: the question is open now (opening the page asks it; the server keeps it to one a day,
+ * one service a fortnight). `asks_comment`: rated below five, so ask what to improve.
+ */
+export interface JobRating {
+  service: string
+  /** The AI category id, empty for none. */
+  category: string
+  stars: number | null
+  comment: string
+  rated_at: string | null
+  ask: boolean
+  asks_comment: boolean
 }
 /** This week's allowance. A week starts on Monday 00:00 in Tashkent for everyone. */
 export interface Usage {

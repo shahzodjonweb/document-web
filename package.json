@@ -37,7 +37,8 @@
     "test:categories": "node tests/studio-categories.mjs",
     "test:core": "node tests/core-pages.mjs",
     "test:scan": "node tests/image-pdf-scan.mjs",
-    "test:storage-migration": "node tests/storage-migration.mjs"
+    "test:storage-migration": "node tests/storage-migration.mjs",
+    "test:rating": "node tests/job-rating.mjs"
   },
   "dependencies": {
     "lucide-vue-next": "0.563.0",
