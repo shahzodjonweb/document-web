@@ -217,9 +217,9 @@
       "JPG to PDF: convert photos to PDF | DocMaster"
     ],
     "description": [
-      "Telefonda olingan rasm va JPG fayllarni bitta PDF qiling. Hujjat suratlari avtomatik tekislanadi. Telegram botda yoki brauzerda, o‘rnatishsiz.",
-      "Соберите фото и JPG в один PDF. Снимки документов с телефона автоматически выравниваются. В Telegram-боте или в браузере, без установки программ.",
-      "Turn photos and JPG images into one PDF. Phone shots of paper documents are straightened automatically. Use the Telegram bot or the browser, no install."
+      "Telefonda olingan rasm va JPG fayllarni bitta PDF qiling. AI skaner hujjat suratlarini tekislaydi. Telegram botda yoki brauzerda, o‘rnatishsiz.",
+      "Соберите фото и JPG в один PDF. ИИ-сканер выровняет снимки документов с телефона. В Telegram-боте или в браузере, без установки программ.",
+      "Turn photos and JPG images into one PDF. AI scan straightens phone shots of paper documents. Use the Telegram bot or the browser, no install."
     ],
     "h1": [
       "Rasmlarni PDF ga aylantirish",
@@ -796,9 +796,9 @@
       "Privacy policy | DocMaster"
     ],
     "description": [
-      "Qanday maʼlumotlarni yig‘amiz, qayerda saqlaymiz va qachon o‘chiramiz: fayllar 24 soatda o‘chiriladi. Cookie va shaxsiy maʼlumotlar bo‘yicha qoidalar.",
-      "Какие данные мы собираем, где храним и когда удаляем: файлы удаляются через 24 часа. Правила обработки персональных данных и файлов cookie.",
-      "What data we collect, where it is stored and when it is deleted: files are removed after 24 hours. Rules for personal data and cookies on DocMaster."
+      "Qanday maʼlumotlarni yig‘amiz, qayerda saqlaymiz va qachon o‘chiramiz: fayllar 24 soatda o‘chiriladi, AI hujjatga kerakli fayllardan tashqari. Cookie va shaxsiy maʼlumotlar bo‘yicha qoidalar.",
+      "Какие данные мы собираем, где храним и когда удаляем: файлы удаляются через 24 часа, кроме нужных ИИ-документу. Правила обработки персональных данных и файлов cookie.",
+      "What data we collect, where it is stored and when it is deleted: files go after 24 hours unless an AI document needs them. Rules for personal data and cookies on DocMaster."
     ],
     "h1": [
       "Maxfiylik siyosati",

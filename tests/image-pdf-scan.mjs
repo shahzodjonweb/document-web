@@ -16,22 +16,44 @@ const unexpected = []
 const external = []
 const labels = {
   en: [
-    'Documents get their matched page size (A4, Letter or Legal). Other photos keep their shape.',
+    'Each page takes the shape of its photo.',
     'Review task',
     'Start processing',
   ],
   uz: [
-    'Hujjat rasmlari o‘ziga mos o‘lchamdagi sahifaga (A4, Letter yoki Legal) joylanadi. Boshqa rasmlar shaklini saqlaydi.',
+    'Har bir sahifa o‘z suratining shaklini oladi.',
     'Tekshirish',
     'Boshlash',
   ],
   ru: [
-    'Документы получат подходящий размер страницы (A4, Letter или Legal). Остальные фото сохранят свои пропорции.',
+    'Каждая страница повторяет форму своего фото.',
     'Проверить задачу',
     'Начать обработку',
   ],
 }
-// The scanner always runs; these switches were removed and must never reach a quote.
+// AI scan: its label, the hint while it is off, the hint while it is on, and the fit hint while it is on.
+const aiScan = {
+  en: [
+    'AI scan',
+    'Photos go into the PDF as they are. Turn on to straighten and clean photos of documents.',
+    'Photos of documents are straightened, cleaned and matched to A4, Letter or Legal. Other photos stay as they are.',
+    'Documents get their matched page size (A4, Letter or Legal). Other photos keep their shape.',
+  ],
+  uz: [
+    'AI skaner',
+    'Suratlar PDFga o‘zgarishsiz joylanadi. Hujjat suratlarini tekislash va tozalash uchun yoqing.',
+    'Hujjat suratlari tekislanadi, tozalanadi va A4, Letter yoki Legal o‘lchamiga moslanadi. Boshqa suratlar o‘zgarishsiz qoladi.',
+    'Hujjat rasmlari o‘ziga mos o‘lchamdagi sahifaga (A4, Letter yoki Legal) joylanadi. Boshqa rasmlar shaklini saqlaydi.',
+  ],
+  ru: [
+    'ИИ-сканер',
+    'Фото попадают в PDF как есть. Включите, чтобы выровнять и очистить фото документов.',
+    'Фото документов выравниваются, очищаются и подгоняются под A4, Letter или Legal. Остальные фото остаются как есть.',
+    'Документы получат подходящий размер страницы (A4, Letter или Legal). Остальные фото сохранят свои пропорции.',
+  ],
+}
+// AI scan is one switch, off by default. The crop and enhance switches were
+// removed and must never reach a quote.
 const removed = ['auto_crop', 'enhance_text']
 const legacyKeys = (parameters) => removed.filter((key) => Object.hasOwn(parameters, key))
 const image = {
@@ -149,8 +171,12 @@ try {
       ['fit', 'A4', 'Letter', 'original'],
       'Legal is matched automatically and is not a paper choice',
     )
-    assert.equal(await page.getByRole('switch').count(), 0, 'The scanning switches are gone')
-    assert.equal(await page.locator('.tool-page input[type="checkbox"]').count(), 0)
+    assert.equal(await page.getByRole('switch').count(), 0, 'The old scanning switches are gone')
+    const [aiLabel, aiOffHint, aiOnHint, scanFitHint] = aiScan[locale]
+    const aiToggle = page.getByRole('checkbox', { name: aiLabel, exact: true })
+    assert.equal(await page.locator('.tool-page input[type="checkbox"]').count(), 1, 'AI scan is the one switch')
+    assert.equal(await aiToggle.isChecked(), false, 'AI scan is off by default')
+    await page.getByText(aiOffHint, { exact: true }).waitFor()
     await page.locator('input[type="file"]').setInputFiles('tests/fixtures/brand-logo.png')
     await review.waitFor({ state: 'visible' })
     await page.waitForFunction(
@@ -161,8 +187,26 @@ try {
     assert.equal(fresh.paper_size, 'fit')
     assert.equal(fresh.margin, 0)
     assert.equal(fresh.orientation, 'auto')
+    assert.equal(fresh.ai_scan, false, 'AI scan is sent off by default')
     assert.deepEqual(legacyKeys((await savedDraft()).parameters), [])
-    checks.push(`${locale}: no scanning switches are shown or sent; the fit hint names the matched sizes`)
+    checks.push(`${locale}: AI scan is shown off and sent off; no old scanning switch is shown or sent`)
+
+    await aiToggle.check()
+    await page.getByText(aiOnHint, { exact: true }).waitFor()
+    await page.getByText(scanFitHint, { exact: true }).waitFor()
+    assert.equal(await hint.count(), 0, 'The fit hint names the matched sizes only with AI scan on')
+    await review.waitFor({ state: 'visible' })
+    assert.equal(await start.count(), 0, 'Turning AI scan on invalidates the quote')
+    assert.equal((await quote()).ai_scan, true)
+    await page.reload()
+    await review.waitFor({ state: 'visible' })
+    assert.equal(await aiToggle.isChecked(), true, 'AI scan on survives reload')
+    assert.equal((await quote()).ai_scan, true)
+    await aiToggle.uncheck()
+    await hint.waitFor()
+    await review.waitFor({ state: 'visible' })
+    assert.equal((await quote()).ai_scan, false)
+    checks.push(`${locale}: AI scan turns on, is sent, survives reload and turns off again`)
     checks.push(`${locale}: fresh scans fit the image without paper margins or a forced portrait layout`)
 
     await paperSize.selectOption('A4')
@@ -209,6 +253,7 @@ try {
     assert.equal(older.paper_size, 'Letter')
     assert.equal(older.orientation, 'landscape')
     assert.equal(older.margin, 24)
+    assert.equal(older.ai_scan, false, 'An older draft gets AI scan off')
     assert.deepEqual(legacyKeys((await savedDraft()).parameters), [], 'The draft is saved without them')
     checks.push(`${locale}: older saved drafts drop the scanning switches and keep their paper settings`)
     await paperSize.selectOption('fit')
@@ -251,6 +296,7 @@ try {
     )
     const otherTool = await quote()
     assert.deepEqual(legacyKeys(otherTool), [])
+    assert.equal(Object.hasOwn(otherTool, 'ai_scan'), false, 'AI scan belongs to images to PDF only')
     checks.push(`${locale}: scanning parameters are absent from other tools`)
     await context.close()
   }
@@ -262,7 +308,7 @@ try {
     JSON.stringify({ passed: true, checks, errors, unexpected, external }, null, 2),
   )
   console.log(
-    `Pass: ${checks.length} checks; no switches, fit hint, draft restoration and responsive accessibility in EN/UZ/RU`,
+    `Pass: ${checks.length} checks; AI scan off by default, fit hint, draft restoration and responsive accessibility in EN/UZ/RU`,
   )
 } finally {
   await browser.close()

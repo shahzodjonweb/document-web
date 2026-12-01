@@ -850,9 +850,9 @@ export const faq = [
     id: 'tool-jpg-to-pdf-1', group: 'tools', pages: ['jpg-to-pdf'],
     q: ['Does it work with phone photos of documents?', 'Telefonda suratga olingan hujjatlar bilan ishlaydimi?', 'Подойдут ли фото документов с телефона?'],
     a: [
-      'Yes. When a photo shows a document, it is straightened automatically, so the page looks scanned. Photos that are not documents keep their shape.',
-      'Ha. Suratda hujjat bo‘lsa, u avtomatik tekislanadi va sahifa skanerdan o‘tkazilgandek ko‘rinadi. Hujjat bo‘lmagan suratlar o‘z shaklini saqlaydi.',
-      'Да. Если на фото документ, он автоматически выравнивается и выглядит как скан. Снимки, на которых не документ, сохраняют свою форму.',
+      'Yes. Turn on AI scan and a photo of a document is straightened, so the page looks scanned. Photos that are not documents keep their shape. AI scan is off until you turn it on.',
+      'Ha. AI skanerni yoqsangiz, hujjat surati tekislanadi va sahifa skanerdan o‘tkazilgandek ko‘rinadi. Hujjat bo‘lmagan suratlar o‘z shaklini saqlaydi. AI skaner siz yoqmaguningizcha o‘chiq turadi.',
+      'Да. Включите ИИ-сканер, и фото документа выровняется и будет выглядеть как скан. Снимки, на которых не документ, сохраняют свою форму. Пока вы его не включите, ИИ-сканер выключен.',
     ],
   },
   {
