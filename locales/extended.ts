@@ -2160,6 +2160,8 @@ export const extendedEntries: Record<string, [string, string, string]> = {
   'layout.agenda': ['Agenda', 'Reja', 'Повестка'],
   'layout.section': ['Section divider', 'Bo‘lim boshi', 'Разделитель'],
   'layout.bullets': ['Bullet list', 'Ro‘yxat', 'Список'],
+  'layout.paragraph': ['Paragraph', 'Yaxlit matn', 'Сплошной текст'],
+  'layout.definition': ['Definition', 'Tushuncha', 'Определение'],
   'layout.two_column': ['Two columns', 'Ikki ustun', 'Две колонки'],
   'layout.statement': ['Big statement', 'Bosh fikr', 'Главная мысль'],
   'layout.quote': ['Quotation', 'Iqtibos', 'Цитата'],
@@ -2173,7 +2175,8 @@ export const extendedEntries: Record<string, [string, string, string]> = {
   'layout.matrix': ['2 × 2 grid', '2 × 2 jadval', 'Матрица 2 × 2'],
   'layout.chart': ['Bar chart', 'Ustunli diagramma', 'Столбчатая диаграмма'],
   'layout.table': ['Table', 'Jadval', 'Таблица'],
-  'layout.image_split': ['Photo and text', 'Rasm va matn', 'Фото и текст'],
+  'layout.image_split': ['Photo and list', 'Rasm va ro‘yxat', 'Фото и список'],
+  'layout.image_text': ['Photo and paragraph', 'Rasm va matn', 'Фото и абзац'],
   'layout.image_full': ['Full photo', 'To‘liq rasm', 'Фото во весь слайд'],
   'layout.closing': ['Closing slide', 'Yakunlovchi slayd', 'Завершающий слайд'],
   'layoutHint.cover': [
@@ -2195,6 +2198,16 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     'Each line of the body is one bullet.',
     'Matnning har bir qatori — bitta band.',
     'Каждая строка текста — отдельный пункт.',
+  ],
+  'layoutHint.paragraph': [
+    'One or two paragraphs of prose: each line of the body is a paragraph, not a bullet.',
+    'Bir-ikki xatboshi yaxlit matn: matnning har bir qatori — xatboshi, band emas.',
+    'Один-два абзаца связного текста: каждая строка — абзац, а не пункт.',
+  ],
+  'layoutHint.definition': [
+    'The first item’s label is the term and its text the definition; the body can add an example.',
+    'Birinchi bandning nomi — atama, matni — uning taʼrifi; matnga misol qo‘shish mumkin.',
+    'Название первого пункта — термин, текст — его определение; в тексте можно добавить пример.',
   ],
   'layoutHint.two_column': [
     'Two items: the label titles each column and the text fills it.',
@@ -2265,6 +2278,11 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     'A photo beside the body’s lines.',
     'Matn qatorlari yonida rasm.',
     'Фото рядом со строками текста.',
+  ],
+  'layoutHint.image_text': [
+    'A photo beside one paragraph of prose.',
+    'Rasm yonida bitta xatboshi matn.',
+    'Фото рядом с одним абзацем текста.',
   ],
   'layoutHint.image_full': [
     'A wide photo with the body as its caption.',

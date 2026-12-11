@@ -8,24 +8,24 @@
  * keeps every field it has either way, so switching layout never loses text.
  */
 export const SLIDE_LAYOUT_GROUPS = {
-  text: ['bullets', 'two_column', 'statement', 'quote', 'section', 'cover', 'closing'],
+  text: ['bullets', 'paragraph', 'definition', 'two_column', 'statement', 'quote', 'section', 'cover', 'closing'],
   data: ['big_number', 'stats', 'chart', 'table', 'comparison'],
   structure: ['agenda', 'timeline', 'process', 'pros_cons', 'cards', 'matrix'],
-  photo: ['image_split', 'image_full'],
+  photo: ['image_split', 'image_text', 'image_full'],
 } as const
 export type SlideLayoutGroup = keyof typeof SLIDE_LAYOUT_GROUPS
 export type SlideLayout = 'auto' | (typeof SLIDE_LAYOUT_GROUPS)[SlideLayoutGroup][number]
 export const SLIDE_LAYOUTS: SlideLayout[] = Object.values(SLIDE_LAYOUT_GROUPS).flat()
 
-/** Layouts whose content is a list of items rather than lines of body text. */
+/** Layouts whose content is a list of items rather than lines of body text (a definition's term is its first item). */
 const ITEM_LAYOUTS = new Set<string>([
-  'agenda', 'two_column', 'quote', 'big_number', 'stats', 'timeline', 'process',
+  'agenda', 'definition', 'two_column', 'quote', 'big_number', 'stats', 'timeline', 'process',
   'comparison', 'pros_cons', 'cards', 'matrix', 'chart', 'table',
 ])
 /** Layouts that name their columns, panels or axes. */
 const COLUMN_LAYOUTS = new Set<string>(['table', 'comparison', 'pros_cons', 'matrix', 'chart'])
 /** Layouts that can carry a stock photo. */
-const PHOTO_LAYOUTS = new Set<string>(['cover', 'image_split', 'image_full'])
+const PHOTO_LAYOUTS = new Set<string>(['cover', 'image_split', 'image_text', 'image_full'])
 export const MAX_SLIDE_ITEMS = 8
 export const MAX_SLIDE_COLUMNS = 3
 
@@ -50,7 +50,7 @@ export const layoutUsesItems = (section: any) =>
 export const layoutUsesColumns = (section: any) =>
   COLUMN_LAYOUTS.has(section.layout) || (section.layout === 'auto' && section.columns?.some(Boolean))
 export const layoutUsesPhoto = (section: any) => PHOTO_LAYOUTS.has(section.layout)
-export const isPhotoLayout = (layout: string) => layout === 'image_split' || layout === 'image_full'
+export const isPhotoLayout = (layout: string) => layout !== 'cover' && PHOTO_LAYOUTS.has(layout)
 
 /** A slide has something to render: body text, or at least one filled item. */
 export const sectionHasContent = (section: any) =>
