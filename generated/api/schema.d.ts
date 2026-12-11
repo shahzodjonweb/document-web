@@ -2009,7 +2009,7 @@ export interface components {
             /** @description The slide's position in the deck, from 0. */
             index: number;
             /** @description The layouts that can carry this slide and show all of it. */
-            layouts_fitting: ("cover" | "agenda" | "section" | "bullets" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_full" | "closing")[];
+            layouts_fitting: ("cover" | "agenda" | "section" | "bullets" | "paragraph" | "definition" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_text" | "image_full" | "closing")[];
             lines_max: number;
             /** @description Lines its text takes at the sizes it is set in. Past `lines_max` whenever it does not fit. */
             lines_used: number;
@@ -2356,7 +2356,7 @@ export interface components {
                 value?: string;
             }[];
             /** @enum {string} */
-            layout?: "auto" | "cover" | "agenda" | "section" | "bullets" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_full" | "closing";
+            layout?: "auto" | "cover" | "agenda" | "section" | "bullets" | "paragraph" | "definition" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_text" | "image_full" | "closing";
             notes?: string;
         };
         Job: {
@@ -7493,7 +7493,7 @@ export interface operations {
                             value?: string;
                         }[];
                         /** @enum {string} */
-                        layout?: "auto" | "cover" | "agenda" | "section" | "bullets" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_full" | "closing";
+                        layout?: "auto" | "cover" | "agenda" | "section" | "bullets" | "paragraph" | "definition" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_text" | "image_full" | "closing";
                         notes?: string;
                         title?: string;
                     }[];

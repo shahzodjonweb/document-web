@@ -215,7 +215,7 @@ function deckContent(deck, { coverBody, overBudget = [], bodies = {} } = {}) {
 
 /* ------------------------------------------------------------------ how the platform lays it out */
 
-const PHOTO_LAYOUTS = ['cover', 'image_split', 'image_full']
+const PHOTO_LAYOUTS = ['cover', 'image_split', 'image_text', 'image_full']
 const ITEM_LAYOUTS = [
   'process',
   'stats',

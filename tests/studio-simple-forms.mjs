@@ -1355,11 +1355,11 @@ try {
   const layout = page.getByTestId('slide-layout-1')
   await layout.waitFor()
   assert.equal(await layout.inputValue(), 'auto', 'A slide without a layout lets the AI choose')
-  assert.equal(await layout.locator('option').count(), 21, 'Let the AI choose, then the twenty layouts')
+  assert.equal(await layout.locator('option').count(), 24, 'Let the AI choose, then the twenty-three layouts')
   // Playwright's isDisabled() does not report a disabled <option>; the DOM does.
   assert.deepEqual(
     await layout.locator('option:disabled').evaluateAll((nodes) => nodes.map((node) => node.value)),
-    ['image_split', 'image_full'],
+    ['image_split', 'image_text', 'image_full'],
     'Photo layouts are not offered when the plan has no photos',
   )
   assert.match(await page.locator('.outline-section').first().innerText(), /always its title slide/)
