@@ -259,7 +259,7 @@ async function saveCard() {
       throw e
     }
     // Only inPAY's own page can receive this browser navigation.
-    const destination = checkoutDestination(saved.bind_url)
+    const destination = cardPageDestination(saved.bind_url)
     if (!destination) throw new Error('Invalid card page')
     if (!telegram.openLink(destination)) window.location.assign(destination)
   })

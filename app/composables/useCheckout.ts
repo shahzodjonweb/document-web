@@ -1,19 +1,30 @@
 import type { Checkout } from '../../generated/api/types'
 
-/**
- * inPAY's payment page as the browser may open it, or null for any other
- * address: https on inpay.uz or a subdomain of it, and nothing else.
- */
-export function checkoutDestination(value: unknown): string | null {
+/** `value` as the browser may open it, or null: https on one of `hosts` or a subdomain of it, and nothing else. */
+function inpayDestination(value: unknown, hosts: readonly string[]): string | null {
   if (typeof value !== 'string' || !value) return null
   try {
     const destination = new URL(value)
     const host = destination.hostname
-    if (destination.protocol !== 'https:' || (host !== 'inpay.uz' && !host.endsWith('.inpay.uz'))) return null
-    return destination.href
+    if (destination.protocol !== 'https:' || destination.username || destination.password) return null
+    return hosts.some((name) => host === name || host.endsWith(`.${name}`)) ? destination.href : null
   } catch {
     return null
   }
+}
+
+/** inPAY's payment page as the browser may open it, or null for any other address: inpay.uz alone. */
+export function checkoutDestination(value: unknown): string | null {
+  return inpayDestination(value, ['inpay.uz'])
+}
+
+/**
+ * inPAY's page for saving a card, or null for any other address. inPAY's card
+ * API sends customers to penny.uz, its buyer-account site, since 2026-12
+ * (confirmed by inPAY support, 2026-12-12); inpay.uz is still accepted.
+ */
+export function cardPageDestination(value: unknown): string | null {
+  return inpayDestination(value, ['inpay.uz', 'penny.uz'])
 }
 /** A link the server sent, as a page may show it: https only, and on `host` when one is named. */
 export function httpsLink(value: unknown, host?: string): string | null {

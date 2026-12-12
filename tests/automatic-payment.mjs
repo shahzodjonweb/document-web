@@ -22,6 +22,8 @@ const outside = []
 
 const iso = (ahead = 0) => new Date(Date.now() + ahead).toISOString()
 const INPAY = 'https://pay.inpay.uz'
+// inPAY's card API sends customers to its buyer-account site to save a card (since 2026-12).
+const PENNY = 'https://penny.uz'
 const BOT = 'https://t.me/docmaster_fixture_bot'
 const RECEIPT = 'https://ofd.soliq.uz/check?t=fixture&r=1'
 const ID = {
@@ -111,7 +113,8 @@ async function open(options = {}) {
       return route.fulfill({ contentType: 'application/javascript', body: state.miniApp ? TELEGRAM : '' })
     outside.push(url.href)
     // inPAY's page is never loaded: this stands where it would be.
-    if (url.origin === INPAY) return route.fulfill({ contentType: 'text/html', body: '<title>inPAY stub</title><h1>inPAY stub</h1>' })
+    if (url.origin === INPAY || url.origin === PENNY)
+      return route.fulfill({ contentType: 'text/html', body: '<title>inPAY stub</title><h1>inPAY stub</h1>' })
     return route.abort('blockedbyclient')
   })
   await context.route(`${origin}/api/v1/**`, async (route) => {
@@ -172,7 +175,7 @@ async function open(options = {}) {
     if (endpoint === '/billing/cards' && method === 'POST') {
       if (state.cardRefuse) return refusal(...state.cardRefuse)
       const saving = { id: CARD.web, status: 'binding', plan: JSON.parse(request.postData()).plan, last4: '',
-        bind_url: `${INPAY}/cards/bind/${CARD.web}`, charge: null }
+        bind_url: `${PENNY}/cards/bind/${CARD.web}`, charge: null }
       state.cards.set(saving.id, saving)
       return json(saving, 201)
     }
@@ -337,7 +340,9 @@ try {
   checks.push('Continue to payment returns to inPAY’s page')
 
   // An address that is not inPAY's is never opened, whatever the answer says.
-  for (const address of ['https://inpay.uz.example.com/pay', 'http://pay.inpay.uz/pay', 'https://notinpay.uz/pay', 'javascript:alert(1)']) {
+  // A payment page on penny.uz is refused too: only a card page may be there.
+  for (const address of ['https://inpay.uz.example.com/pay', 'http://pay.inpay.uz/pay', 'https://notinpay.uz/pay', 'javascript:alert(1)',
+    `${PENNY}/checkout/x`]) {
     reset({ created: checkout(ID.pending, { checkout_url: address }) })
     outside.length = 0
     await page.goto(`${origin}/en/app/billing`, { waitUntil: 'domcontentloaded' })
@@ -632,7 +637,7 @@ try {
   await audit(page, 'card-ways', page.getByTestId('manual-payment'))
   const openedBefore = posted().length
   await page.getByTestId('card-save').click()
-  await page.waitForURL(`${INPAY}/cards/bind/${CARD.web}`)
+  await page.waitForURL(`${PENNY}/cards/bind/${CARD.web}`)
   assert.deepEqual(requests.filter((r) => r.endpoint === '/billing/cards' && r.method === 'POST').map((r) => JSON.parse(r.body)), [{ plan: 'plus' }])
   assert.equal(posted().length, openedBefore, 'no one-off payment was opened')
   checks.push('Where saved cards are offered, inPAY is «Pay once» (chosen) or «Pay and renew every month», which hands over to inPAY’s page for the card')
@@ -670,7 +675,7 @@ try {
   const waitingSession = await open()
   const slow = waitingSession.page
   await slow.clock.install()
-  state.cards.set(CARD.later, { id: CARD.later, status: 'binding', plan: 'plus', last4: '', bind_url: `${INPAY}/cards/bind/${CARD.later}`, charge: null })
+  state.cards.set(CARD.later, { id: CARD.later, status: 'binding', plan: 'plus', last4: '', bind_url: `${PENNY}/cards/bind/${CARD.later}`, charge: null })
   await slow.goto(`${origin}/en/app/card/${CARD.later}`, { waitUntil: 'domcontentloaded' })
   await slow.locator('[data-testid="card-return"][data-state="waiting"]').waitFor()
   for (let tick = 0; tick < 20 && (await slow.getByTestId('card-return').getAttribute('data-state')) === 'waiting'; tick++) {
@@ -679,7 +684,7 @@ try {
     for (let spin = 0; spin < 100 && state.cardReads === before; spin++) await new Promise((resolve) => setTimeout(resolve, 20))
   }
   await slow.locator('[data-testid="card-return"][data-state="later"]').waitFor()
-  assert.equal(await slow.getByTestId('card-return-inpay').getAttribute('href'), `${INPAY}/cards/bind/${CARD.later}`)
+  assert.equal(await slow.getByTestId('card-return-inpay').getAttribute('href'), `${PENNY}/cards/bind/${CARD.later}`)
   assert.match(await slow.getByTestId('card-return').innerText(), /inPAY hasn’t confirmed your card yet/)
   await audit(slow, 'card-return-later', slow.locator('#main-content'))
   await waitingSession.context.close()
