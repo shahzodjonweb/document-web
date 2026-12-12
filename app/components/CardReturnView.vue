@@ -133,7 +133,7 @@ const sum = computed(() => {
   return card.value?.plan ? t(card.value.plan) : ''
 })
 // Back to inPAY's own page, while it is open: never anywhere else.
-const inpayPage = computed(() => checkoutDestination(card.value?.bind_url))
+const inpayPage = computed(() => cardPageDestination(card.value?.bind_url))
 </script>
 
 <template>
