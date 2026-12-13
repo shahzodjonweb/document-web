@@ -35,7 +35,8 @@ const ID = {
   year: '10000000-0000-4000-8000-000000000006',
   unknown: '10000000-0000-4000-8000-00000000ffff',
 }
-// Cards saved through inPAY Avto PAY: on the website's billing page, or in the bot.
+// Cards saved through inPAY's API v2, in DocMaster's own form; the code inPAY texts confirms one.
+const CODE = '481516'
 const CARD = {
   web: '20000000-0000-4000-8000-0000000000a1',
   saved: '20000000-0000-4000-8000-0000000000a2',
@@ -76,7 +77,7 @@ const state = {
   reads: new Map(),
   // The saved card and its monthly renewal (`GET /billing/renewal`).
   renewal: null,
-  // Cards being saved on inPAY's page, by id (`GET /billing/cards/{id}`), and how often they were read.
+  // Cards being saved, by id (`GET /billing/cards/{id}`), and how often they were read.
   cards: new Map(),
   cardReads: 0,
   // What `POST /billing/cards/{id}/charge` answers with, and a refusal for `POST /billing/cards`.
@@ -174,10 +175,30 @@ async function open(options = {}) {
     }
     if (endpoint === '/billing/cards' && method === 'POST') {
       if (state.cardRefuse) return refusal(...state.cardRefuse)
-      const saving = { id: CARD.web, status: 'binding', plan: JSON.parse(request.postData()).plan, last4: '',
-        bind_url: `${PENNY}/cards/bind/${CARD.web}`, charge: null }
+      const sent = JSON.parse(request.postData())
+      // The platform's own checks (apps/commerce/autopay.card_details): the fixture refuses anything else.
+      if (!/^\d{16}$/.test(sent.card_number) || !/^\d{2}\/\d{2}$/.test(sent.expiry) || !/^998\d{9}$/.test(sent.phone))
+        return refusal('card_details_invalid', 'Check the card.', 422)
+      const saving = { id: CARD.web, status: 'binding', plan: sent.plan, last4: sent.card_number.slice(-4), bind_url: null,
+        phone: `${sent.phone.slice(0, 5)}*****${sent.phone.slice(-2)}`, code_expires_at: iso(10 * 60000), resend_in: 60, charge: null }
       state.cards.set(saving.id, saving)
       return json(saving, 201)
+    }
+    const verifying = endpoint.match(/^\/billing\/cards\/([^/]+)\/verify$/)
+    if (verifying && method === 'POST') {
+      const saving = state.cards.get(verifying[1])
+      if (!saving) return refusal('not_found', 'Not found.', 404)
+      if (JSON.parse(request.postData()).code !== CODE)
+        return refusal('card_code_refused', 'That code didn’t work. Check it, or ask for a new one.', 422)
+      const amount = saving.plan === 'plus' ? 15000 : 60000
+      const saved = { ...saving, status: 'active', phone: '', code_expires_at: null, resend_in: null,
+        charge: chargeOf({ plan: saving.plan, amount, last4: saving.last4, renews_at: activeUntil }) }
+      state.cards.set(saved.id, saved)
+      state.renewal = { offered: true, can_turn_on: false,
+        card: { id: saved.id, masked: `860012******${saved.last4}`, last4: saved.last4, expiry: '09/29', consent_max: null, here: true },
+        renewal: { status: 'on', plan: saving.plan, renews_at: activeUntil, amount, attempts: 0, next_try_at: null, stopped_reason: '',
+          card_last4: saved.last4 } }
+      return json(saved)
     }
     const charging = endpoint.match(/^\/billing\/cards\/([^/]+)\/charge$/)
     if (charging && method === 'POST') {
@@ -252,6 +273,8 @@ const chargeOf = (values = {}) => ({ id: '30000000-0000-4000-8000-000000000001',
   currency: 'UZS', last4: '1234', reason: null, active_until: activeUntil, renews_at: null, ...values })
 const savedHere = { id: CARD.saved, masked: '860038******1234', last4: '1234', expiry: '09/29', consent_max: null, here: true }
 const posted = () => requests.filter((r) => r.endpoint === '/billing/checkout' && r.method === 'POST')
+const cardsSent = () => requests.filter((r) => r.endpoint === '/billing/cards' && r.method === 'POST').map((r) => JSON.parse(r.body))
+const codesSent = () => requests.filter((r) => /^\/billing\/cards\/[^/]+\/verify$/.test(r.endpoint)).map((r) => JSON.parse(r.body).code)
 const reads = (id) => state.reads.get(id) || 0
 
 const checks = []
@@ -619,7 +642,7 @@ try {
   assert.deepEqual(await page.locator('.site-pricing-steps h3').allInnerTexts(), ['Choose a plan', 'Transfer by card', 'Upload the receipt', 'We check and switch on'])
   checks.push('The pricing page, its questions and the footer name automatic payment once it is on, with card transfer only while it is offered')
 
-  // ── Saving a card on the website: «Pay and renew every month» hands over to inPAY's page for the card ──
+  // ── Saving a card: «Pay and renew every month» is DocMaster's own form, confirmed by the code inPAY texts ──
   reset({ card: false, created: checkout(ID.created), renewal: { offered: true, card: null, renewal: null, can_turn_on: false } })
   await page.goto(`${origin}/en/app/billing`, { waitUntil: 'domcontentloaded' })
   await page.getByTestId('pay-plus').click()
@@ -628,21 +651,81 @@ try {
   assert.deepEqual(await ways.locator('.payment-method strong').allInnerTexts(), ['Pay once', 'Pay and renew every month'])
   assert.equal(await ways.getByRole('radio', { name: /Pay once/ }).isChecked(), true, 'paying once is chosen to begin with: nothing renews unasked')
   assert.match(await page.getByTestId('way-renew').innerText(),
-    /Save your card on inPAY’s page: 15 000 so'm now and every 30 days, with no SMS code\. Turn it off any time\./)
+    /Save your Uzcard or Humo card: 15 000 so'm now and every 30 days\. Turn it off any time\./)
   assert.equal(await page.getByTestId('payment-way').count(), 0, 'the ways say it: no second line')
   assert.match(await page.getByTestId('checkout-pay').innerText(), /^Pay 15 000 so'm$/)
+  assert.equal(await page.getByTestId('card-form').count(), 0)
   await ways.getByRole('radio', { name: /Pay and renew every month/ }).check()
   assert.equal(await page.getByTestId('checkout-pay').count(), 0)
-  assert.match(await page.getByTestId('card-save').innerText(), /^Save card and pay 15 000 so'm$/)
-  await audit(page, 'card-ways', page.getByTestId('manual-payment'))
+  const form = page.getByTestId('card-form')
+  const sendCard = form.getByTestId('card-send')
+  assert.equal(await sendCard.isDisabled(), true, 'nothing to send before the card is typed')
+  // Typed as people type: the digits alone, a pasted +998; the spaces and the expiry's slash are added.
+  await form.getByTestId('card-number').pressSequentially('8600123412344821')
+  await form.getByTestId('card-expiry').pressSequentially('0929')
+  await form.getByTestId('card-phone').fill('+998 90 123 45 67')
+  assert.equal(await form.getByTestId('card-number').inputValue(), '8600 1234 1234 4821')
+  assert.equal(await form.getByTestId('card-expiry').inputValue(), '09/29')
+  assert.equal(await form.getByTestId('card-phone').inputValue(), '90 123 45 67')
+  // The browser may fill them in from a saved card.
+  assert.equal(await form.getByTestId('card-number').getAttribute('autocomplete'), 'cc-number')
+  assert.equal(await form.getByTestId('card-expiry').getAttribute('autocomplete'), 'cc-exp')
+  assert.match(await form.innerText(), /We never keep the card number\. inPAY will text a code to this phone\./)
+  assert.match(await sendCard.innerText(), /^Get a code$/)
+  assert.match((await page.getByTestId('pay-stepper').innerText()).replace(/\s+/g, ' '), /How to pay.*Card and SMS code.*Plan switches on/)
+  await audit(page, 'card-form', page.getByTestId('manual-payment'))
+  outside.length = 0
   const openedBefore = posted().length
-  await page.getByTestId('card-save').click()
-  await page.waitForURL(`${PENNY}/cards/bind/${CARD.web}`)
-  assert.deepEqual(requests.filter((r) => r.endpoint === '/billing/cards' && r.method === 'POST').map((r) => JSON.parse(r.body)), [{ plan: 'plus' }])
+  // inPAY refusing the card: its reason, and the details stay to be corrected.
+  state.cardRefuse = ['card_details_refused', 'inPAY couldn’t send a code to this card.', 422]
+  await sendCard.click()
+  await form.getByText('inPAY couldn’t send a code to this card.').waitFor()
+  assert.equal(await form.getByTestId('card-number').inputValue(), '8600 1234 1234 4821')
+  state.cardRefuse = null
+  await sendCard.click()
+  const code = form.getByTestId('card-code')
+  await code.waitFor()
+  const card = { plan: 'plus', card_number: '8600123412344821', expiry: '09/29', phone: '998901234567' }
+  assert.deepEqual(cardsSent(), [card, card])
+  assert.match(await form.getByTestId('card-code-sent').innerText(), /^inPAY texted a code to 99890\*{5}67 to confirm card •••• 4821\.$/)
+  assert.equal(await code.getAttribute('autocomplete'), 'one-time-code')
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-testid')), 'card-code')
+  // A new code only once inPAY's wait is over.
+  assert.equal(await form.getByTestId('card-resend').isDisabled(), true)
+  assert.match(await form.getByTestId('card-resend').innerText(), /^New code in \d+ s$/)
+  // A wrong code: said, and typed again.
+  await code.fill('000000')
+  await form.getByTestId('card-verify').click()
+  await form.getByText('That code didn’t work. Check it, or ask for a new one.').waitFor()
+  assert.match(await form.getByTestId('card-verify').innerText(), /^Confirm and pay 15 000 so'm$/)
+  await audit(page, 'card-code', page.getByTestId('manual-payment'))
+  await code.fill(CODE)
+  await form.getByTestId('card-verify').click()
+  await page.getByTestId('card-charge-paid').waitFor()
+  assert.match(await page.getByTestId('card-charge-paid').innerText(), /Auto-renewal is on: next charge .+, 15 000 so'm from card •••• 4821\./)
+  assert.equal(await page.getByTestId('manual-payment').count(), 0, 'paid: the panel closes')
+  await page.getByTestId('renewal').getByTestId('renewal-on').waitFor()
+  assert.deepEqual(codesSent(), ['000000', CODE])
   assert.equal(posted().length, openedBefore, 'no one-off payment was opened')
-  checks.push('Where saved cards are offered, inPAY is «Pay once» (chosen) or «Pay and renew every month», which hands over to inPAY’s page for the card')
+  assert.deepEqual(outside, [], 'the card goes to DocMaster\'s server alone: no other site is asked')
+  checks.push('Where saved cards are offered, inPAY is «Pay once» (chosen) or «Pay and renew every month»: DocMaster\'s own card form, inPAY\'s refusal said, then the SMS code (a wrong one said) pays the first month and turns renewal on')
 
-  // ── Back from inPAY's page: waiting for the card, then the first month paid and renewal on ──
+  // ── From the bot: its «Pay and renew every month» opens the same form in the mini-app ──
+  reset({ card: false, miniApp: true, renewal: { offered: true, card: null, renewal: null, can_turn_on: false } })
+  const fromBot = await open()
+  await fromBot.page.goto(`${origin}/en/app/billing?plan=premium&way=renew`, { waitUntil: 'domcontentloaded' })
+  await fromBot.page.getByTestId('card-form').waitFor()
+  assert.match(await fromBot.page.getByTestId('manual-payment').locator('h2').innerText(), /^Premium · 60 000 so'm$/)
+  assert.equal(await fromBot.page.getByTestId('card-ways').getByRole('radio', { name: /Pay and renew every month/ }).isChecked(), true)
+  await audit(fromBot.page, 'card-form-mini-app', fromBot.page.getByTestId('manual-payment'))
+  await fromBot.context.close()
+  // Back in a browser: inside Telegram the account's language would lead, not the address.
+  state.miniApp = false
+  checks.push('The bot\'s /app/billing?plan=premium&way=renew opens Premium at «Pay and renew every month», on the card form')
+
+  // ── An old return link from inPAY's card page (/app/card/{id}): waiting for the card, then the first month paid ──
+  state.cards.set(CARD.web, { id: CARD.web, status: 'binding', plan: 'plus', last4: '', bind_url: null, phone: '', code_expires_at: null,
+    resend_in: null, charge: null })
   await page.goto(`${origin}/en/app/card/${CARD.web}`, { waitUntil: 'domcontentloaded' })
   const cardReturn = page.getByTestId('card-return')
   await page.locator('[data-testid="card-return"][data-state="waiting"]').waitFor()
@@ -733,24 +816,18 @@ try {
   assert.deepEqual(charges(), [{ plan: 'plus', renew: false }, { plan: 'premium', renew: true }, { plan: 'plus', renew: false }])
   checks.push('A card saved on the website pays once or with renewal in one tap after a confirm, and a decline says why')
 
-  // ── A card saved in the bot: its monthly renewal, turned off, on again and the card removed here ──
+  // ── A saved card's monthly renewal, turned off, on again and the card removed ──
   const renewsAt = new Date(Date.now() + 9 * 86400000).toISOString()
   reset({ renewal: { offered: true, can_turn_on: false,
-    card: { id: CARD.bot, masked: '860038******1234', last4: '1234', expiry: '09/29', consent_max: null, here: false },
+    card: { id: CARD.bot, masked: '860038******1234', last4: '1234', expiry: '09/29', consent_max: null, here: true },
     renewal: { status: 'on', plan: 'plus', renews_at: renewsAt, amount: 15000, attempts: 0, next_try_at: null, stopped_reason: '', card_last4: '1234' } } })
   await page.goto(`${origin}/en/app/billing`, { waitUntil: 'domcontentloaded' })
   const renewalPanel = page.getByTestId('renewal')
   await renewalPanel.getByTestId('renewal-on').waitFor()
   assert.match(await renewalPanel.getByTestId('renewal-on').innerText(), /^On\. Next charge .+: 15 000 so'm from card •••• 1234\.$/)
   assert.match(await renewalPanel.innerText(), /Saved card: •••• 1234/)
-  assert.match(await renewalPanel.getByTestId('renewal-saved-in-bot').innerText(), /^This card was saved in the Telegram bot\./)
+  assert.equal(await renewalPanel.locator('.renewal-note').count(), 0, 'every card is saved here: no note about the bot')
   await audit(page, 'renewal', renewalPanel)
-  // The bot's card is not offered for paying here in one tap.
-  await page.getByTestId('pay-plus').click()
-  await ways.waitFor()
-  assert.deepEqual(await ways.locator('.payment-method strong').allInnerTexts(), ['Pay once', 'Pay and renew every month'])
-  await page.locator('[data-testid="manual-payment"] .panel-heading .icon-button').click()
-  await page.getByTestId('manual-payment').waitFor({ state: 'detached' })
   await renewalPanel.getByTestId('renewal-turn-off').click()
   await renewalPanel.getByTestId('renewal-off').waitFor()
   assert.equal(await renewalPanel.getByTestId('renewal-turn-off').count(), 0, 'nothing left to turn off')
@@ -770,7 +847,7 @@ try {
   await page.goto(`${origin}/en/app/billing`, { waitUntil: 'domcontentloaded' })
   await page.getByTestId('pay-plus').waitFor()
   assert.equal(await page.getByTestId('renewal').count(), 0)
-  checks.push('A card saved in the bot shows its renewal on the billing page, which turns it off and on and removes the card, and is not paid with here in one tap')
+  checks.push('A saved card shows its renewal on the billing page, which turns it off and on and removes the card')
 
   // ── A year paid at once: the switch, the per-month figure, one payment for 365 days ──
   // Saved cards are offered, yet a year is paid once on inPAY's page: no «renew every month».

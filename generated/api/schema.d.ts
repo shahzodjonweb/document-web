@@ -417,7 +417,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Open inPAY's page for saving a card, to pay for the plan once it is saved and renew it every month. Follow `bind_url`; inPAY returns the customer to /<locale>/app/card/<id>. */
+        /** @description Save an Uzcard or Humo card, to pay for the plan once it is saved and renew it every month: inPAY texts a code to the card's phone (`binding`). Confirm it with POST /billing/cards/{id}/verify. Asking again sends a new code and lets the card before it go. */
         post: operations["saveCard"];
         delete?: never;
         options?: never;
@@ -432,7 +432,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Where a card being saved stands: asks inPAY (at most every few seconds), and once the card is saved pays for its plan, once. `charge` is that first month. */
+        /** @description Where a card being saved stands; once it is saved its plan is paid for, once. `charge` is that first month. */
         get: operations["getSavedCard"];
         put?: never;
         post?: never;
@@ -454,6 +454,23 @@ export interface paths {
         put?: never;
         /** @description Pay for a plan from a card saved on the website, in one tap. With `renew`, renewal turns on from it once paid. A second tap within two minutes returns the first charge. */
         post: operations["chargeSavedCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/cards/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Confirm the code inPAY texted: the card is saved (`active`), its plan is paid for once (`charge`), and renewal turns on when that goes through. */
+        post: operations["verifySavedCard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2570,13 +2587,23 @@ export interface components {
             limit: number | null;
         };
         SavedCardState: {
+            /** @description Always null since cards are saved in DocMaster's own form (API v2). */
             bind_url: string | null;
             charge: components["schemas"]["CardCharge"] | null;
+            /**
+             * Format: date-time
+             * @description When the code stops being accepted, while `binding`.
+             */
+            code_expires_at: string | null;
             /** Format: uuid */
             id: string;
             last4: string;
+            /** @description Where the code went, masked by inPAY ("99890*****67"); empty once the card is no longer waiting for it. */
+            phone: string;
             /** @enum {string|null} */
             plan: "plus" | "premium" | null;
+            /** @description Seconds until another code may be asked for; only in the answer that sent one. */
+            resend_in: number | null;
             /** @enum {unknown} */
             status: "binding" | "active" | "expired" | "removing" | "removed";
         };
@@ -4539,6 +4566,12 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description 16 digits; spaces and dashes are ignored. Sent to inPAY once, never stored. */
+                    card_number: string;
+                    /** @description MM/YY or MMYY. */
+                    expiry: string;
+                    /** @description The phone the card's SMS go to: 998XXXXXXXXX, +998 …, or nine digits. */
+                    phone: string;
                     /** @enum {unknown} */
                     plan: "plus" | "premium";
                 };
@@ -4726,6 +4759,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardCharge"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifySavedCard: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCardState"];
                 };
             };
             /** @description Invalid request */

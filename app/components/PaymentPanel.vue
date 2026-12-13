@@ -12,10 +12,11 @@
  * Nothing here grants anything — the panel only shows what the server says,
  * and waits for inPAY's answer or the owner's decision.
  *
- * Where the server offers saved cards (inPAY Avto PAY), paying through inPAY
- * is also a choice of «Pay once» or «Pay and renew every month», which saves
- * the card on inPAY's page and comes back to /app/card/{id}. With a card saved
- * on the website, it pays in one tap, after a confirm.
+ * Where the server offers saved cards (inPAY API v2), paying through inPAY is
+ * also a choice of «Pay once» or «Pay and renew every month», which saves the
+ * card in DocMaster's own form (CardSaveForm) and pays for the plan once the
+ * code inPAY texts confirms it. With a card saved, it pays in one tap, after a
+ * confirm. The bot opens this panel at «every month» (`way`, from the address).
  *
  * A plan bought for a year (`term`) is paid once, at the server's yearly price:
  * on inPAY's page, or by card transfer while that is the way. It never renews
@@ -30,7 +31,7 @@ import type {
 } from '../../generated/api/types'
 type Method = 'automatic' | 'card'
 type Way = 'once' | 'renew' | 'card' | 'card_renew'
-const props = defineProps<{ plan?: string; term?: 'month' | 'year' }>()
+const props = defineProps<{ plan?: string; term?: 'month' | 'year'; way?: Way | '' }>()
 const emit = defineEmits<{ close: []; changed: []; choose: [plan: string, term: 'month' | 'year'] }>()
 const { t, date } = useLocale()
 const ws = useWorkspace()
@@ -95,15 +96,17 @@ const method = computed<Method | ''>({
 // Saved cards, where the server offers them: only for paying through inPAY.
 const renewal = useRenewal()
 const savedCard = renewal.card
-const telegram = useTelegramApp()
 const ways = computed<Way[]>(() => {
   if (method.value !== 'automatic' || !renewal.state.value?.offered || byYear.value) return []
   return savedCard.value ? ['card', 'card_renew', 'once'] : ['once', 'renew']
 })
-const pickedWay = ref<Way | ''>('')
+const pickedWay = ref<Way | ''>(props.way || '')
+// «Every month» asked for with a card already saved is that card, every month.
+const wanted = computed<Way | ''>(() =>
+  pickedWay.value === 'renew' && ways.value.includes('card_renew') ? 'card_renew' : pickedWay.value,
+)
 const way = computed<Way>({
-  get: () =>
-    pickedWay.value && ways.value.includes(pickedWay.value) ? pickedWay.value : (ways.value[0] ?? 'once'),
+  get: () => (wanted.value && ways.value.includes(wanted.value) ? wanted.value : (ways.value[0] ?? 'once')),
   set: (value) => {
     pickedWay.value = value
     confirming.value = false
@@ -165,7 +168,7 @@ const visible = computed(() => !!props.plan || open.value || decisionShown.value
 const stage = computed(() => (payment.value?.status === 'submitted' ? 2 : open.value ? 1 : 0))
 const steps = computed(() =>
   !open.value && method.value === 'automatic'
-    ? ['stepHowToPay', 'stepPayInpay', 'stepPlanOn']
+    ? ['stepHowToPay', way.value === 'renew' ? 'stepCardCode' : 'stepPayInpay', 'stepPlanOn']
     : ['stepHowToPay', 'stepTransfer', 'stepWeCheck'],
 )
 
@@ -201,7 +204,7 @@ watch(
   () => [props.plan, props.term] as const,
   ([plan]) => {
     picked.value = ''
-    pickedWay.value = ''
+    pickedWay.value = props.way || ''
     confirming.value = false
     error.value = ''
     fellBack.value = false
@@ -248,21 +251,12 @@ async function refreshCards(e: any) {
   if (['autopay_unavailable', 'card_unavailable', 'checkout_disabled'].includes(e.data?.error?.code))
     await renewal.load()
 }
-/** «Pay and renew every month»: save the card on inPAY's page, which pays for the plan once saved. */
-async function saveCard() {
-  await run('card', async () => {
-    let saved: SavedCardState
-    try {
-      saved = await ws.api<SavedCardState>('/billing/cards', { method: 'POST', body: { plan: props.plan } })
-    } catch (e: any) {
-      await refreshCards(e)
-      throw e
-    }
-    // Only inPAY's own page can receive this browser navigation.
-    const destination = cardPageDestination(saved.bind_url)
-    if (!destination) throw new Error('Invalid card page')
-    if (!telegram.openLink(destination)) window.location.assign(destination)
-  })
+/** «Pay and renew every month»: the card is saved, and its first month paid (or refused). */
+async function cardSaved(saved: SavedCardState) {
+  charge.value = saved.charge
+  await renewal.load().catch(() => {})
+  // The plan is on: the frame and the cards take it up, and this panel closes.
+  if (saved.charge?.status === 'paid') emit('changed')
 }
 /** Pay from the card saved on the website, after the confirm tap; with renewal, it turns on. */
 async function payWithCard() {
@@ -542,16 +536,14 @@ function pick(event: Event) {
       >
         <AppIcon name="info" :size="18" /><span>{{ t('checkoutTestMode') }}</span>
       </p>
-      <button
-        v-if="method === 'automatic' && way === 'renew'"
-        class="button primary"
-        :disabled="!!busy || !chosenPrice"
-        data-testid="card-save"
-        @click="saveCard"
-      >
-        {{ busy === 'card' ? t('working') : t('saveCardPay', { price: price(chosenPrice) })
-        }}<AppIcon name="right" :size="17" />
-      </button>
+      <CardSaveForm
+        v-if="method === 'automatic' && way === 'renew' && chosenPrice"
+        :key="plan"
+        :plan="plan"
+        :price="price(chosenPrice)"
+        @saved="cardSaved"
+        @refused="refreshCards"
+      />
       <template v-else-if="method === 'automatic' && savedCard && (way === 'card' || way === 'card_renew')">
         <div v-if="confirming" class="card-confirm" role="group" data-testid="card-confirm">
           <p>

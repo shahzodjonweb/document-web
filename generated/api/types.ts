@@ -282,7 +282,14 @@ export interface SavedCardState {
   status: 'binding' | 'active' | 'expired' | 'removing' | 'removed'
   plan: 'plus' | 'premium' | null
   last4: string
+  /** Always null since cards are saved in DocMaster's own form (inPAY API v2). */
   bind_url: string | null
+  /** Where inPAY texted the code, masked ("99890*****67"); empty once the card is not waiting for it. */
+  phone: string
+  /** When the code stops being accepted, while `binding`. */
+  code_expires_at: string | null
+  /** Seconds until another code may be asked for; only in the answer that sent one. */
+  resend_in: number | null
   charge: CardCharge | null
 }
 /** `checkout` of `GET /plans`: which ways to pay are open to everyone. Absent from an older platform. */

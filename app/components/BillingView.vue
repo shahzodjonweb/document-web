@@ -40,7 +40,10 @@ const features = (plan: any) =>
   ].filter((row): row is PlanPhrase => !!row)
 const chosen = ref('')
 const chosenTerm = ref<'month' | 'year'>('month')
-async function pay(plan: string, how: 'month' | 'year' = 'month') {
+// «Pay and renew every month» in the bot opens this page at /app/billing?plan=plus&way=renew.
+const chosenWay = ref<'renew' | ''>('')
+async function pay(plan: string, how: 'month' | 'year' = 'month', way: 'renew' | '' = '') {
+  chosenWay.value = way
   chosen.value = plan
   chosenTerm.value = how
   await nextTick()
@@ -50,8 +53,24 @@ async function pay(plan: string, how: 'month' | 'year' = 'month') {
 }
 async function planChanged() {
   chosen.value = ''
+  chosenWay.value = ''
   await ws.init()
   await ws.loadAccount()
+}
+const route = useRoute()
+const asked = String(route.query.plan || '')
+const askedWay = route.query.way === 'renew' ? 'renew' : ''
+// Taken once, when the customer is signed in (in the mini-app, a moment after it opens) and the plan is sold.
+if (asked && askedWay) {
+  const stop = watch(
+    () => [ws.user.value, ws.plans.value] as const,
+    ([user, plans]) => {
+      if (!user || !(plans || []).some((plan: any) => plan.id === asked && plan.id !== 'free')) return
+      queueMicrotask(() => stop())
+      pay(asked, 'month', askedWay)
+    },
+    { immediate: true },
+  )
 }
 </script>
 <template>
@@ -79,6 +98,7 @@ async function planChanged() {
     v-if="ws.user.value"
     :plan="chosen"
     :term="chosenTerm"
+    :way="chosenWay"
     @close="chosen = ''"
     @changed="planChanged"
     @choose="pay"
