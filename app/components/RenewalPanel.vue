@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The customer's saved card (inPAY Avto PAY) and its monthly renewal. A card is
- * saved on the website when paying for a plan («Pay and renew every month»), or
- * in the bot. Here the customer sees when the next charge is, turns renewal off
- * or on again, and removes the card. Nothing shows for a customer with neither,
- * or against a platform without the endpoint.
+ * The customer's saved card (inPAY API v2) and its monthly renewal. A card is
+ * saved when paying for a plan with «Pay and renew every month», on this page or
+ * in the bot's mini-app. Here the customer sees when the next charge is, turns
+ * renewal off or on again, and removes the card. Nothing shows for a customer
+ * with neither, or against a platform without the endpoint.
  */
 import type { AutoRenewalState } from '../../generated/api/types'
 const { t, date } = useLocale()
@@ -99,11 +99,6 @@ const removeCard = () => card.value && act(`/billing/cards/${card.value.id}`, 'D
         </template>
       </template>
     </div>
-    <!-- A card saved in the bot belongs to the bot's kassa: it renews, but is paid with in one tap there. -->
-    <p v-if="card && !card.here" class="muted renewal-note" data-testid="renewal-saved-in-bot">
-      {{ t('renewalSavedInBot') }}
-    </p>
-    <p v-else-if="!state?.offered" class="muted renewal-note">{{ t('renewalInBot') }}</p>
   </section>
 </template>
 <style scoped>

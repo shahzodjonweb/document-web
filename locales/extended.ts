@@ -2422,6 +2422,7 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     'Оплатите на странице inPAY через Click, Payme, Uzcard или Humo. Тариф включится сам, обычно в течение минуты. Ничего не продлевается само.',
   ],
   stepPayInpay: ['Pay on inPAY', 'inPAY orqali to‘lov', 'Оплата в inPAY'],
+  stepCardCode: ['Card and SMS code', 'Karta va SMS kod', 'Карта и код из SMS'],
   stepPlanOn: ['Plan switches on', 'Tarif yoqiladi', 'Тариф включается'],
   // Only the owner's own account is offered a test payment.
   checkoutTestMode: [
@@ -2479,17 +2480,7 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     'Xatolik yuz berdi. Bir daqiqadan keyin qayta urinib ko‘ring.',
     'Не получилось. Попробуйте ещё раз через минуту.',
   ],
-  renewalInBot: [
-    'Cards are saved and auto-renewal turned on in the Telegram bot, when you pick a plan there.',
-    'Kartani saqlash va avtomatik uzaytirishni yoqish botda, tarif tanlash paytida bo‘ladi.',
-    'Карта сохраняется и автопродление включается в Telegram-боте, при выборе тарифа.',
-  ],
   renewalTurnOn: ['Turn on auto-renewal', 'Avtomatik uzaytirishni yoqish', 'Включить автопродление'],
-  renewalSavedInBot: [
-    'This card was saved in the Telegram bot. It renews your plan from there; to pay with it in one tap, use the bot.',
-    'Bu karta botda saqlangan: tarifingiz o‘sha yerdan uzaytiriladi. U bilan bir bosishda to‘lash uchun botdan foydalaning.',
-    'Эта карта сохранена в Telegram-боте. Тариф продлевается с неё; чтобы оплатить ею в одно нажатие, используйте бота.',
-  ],
   // Paying with a saved card, or saving one, on the billing page (PaymentPanel, CardReturnView).
   payWayOnce: ['Pay once', 'Bir marta to‘lash', 'Оплатить один раз'],
   payWayOnceOther: [
@@ -2503,10 +2494,39 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     'Оплатить и продлевать каждый месяц',
   ],
   payWayRenewBody: [
-    'Save your card on inPAY’s page: {price} now and every 30 days, with no SMS code. Turn it off any time.',
-    'Kartangizni inPAY sahifasida saqlang: hozir va keyin har 30 kunda {price} yechiladi, SMS kod so‘ralmaydi. Istalgan vaqtda o‘chirib qo‘yishingiz mumkin.',
-    'Сохраните карту на странице inPAY: {price} сейчас и каждые 30 дней, без SMS-кода. Отключить можно в любой момент.',
+    'Save your Uzcard or Humo card: {price} now and every 30 days. Turn it off any time.',
+    'Uzcard yoki Humo kartangizni saqlang: hozir va keyin har 30 kunda {price} yechiladi. Istalgan vaqtda o‘chirib qo‘yishingiz mumkin.',
+    'Сохраните карту Uzcard или Humo: {price} сейчас и каждые 30 дней. Отключить можно в любой момент.',
   ],
+  // DocMaster's own form for saving a card (CardSaveForm): the details, then the code inPAY texts.
+  cardFormNumber: ['Card number', 'Karta raqami', 'Номер карты'],
+  cardFormExpiry: ['Valid thru', 'Amal qilish muddati', 'Срок действия'],
+  cardFormExpiryHint: ['MM/YY', 'OO/YY', 'ММ/ГГ'],
+  cardFormPhone: [
+    'Phone for the card’s SMS',
+    'Karta SMS-xabarlari keladigan telefon',
+    'Телефон для SMS по карте',
+  ],
+  cardFormNote: [
+    'Your card goes straight to inPAY, our payment provider, which saves it. We never keep the card number. inPAY will text a code to this phone.',
+    'Karta maʼlumotlari to‘g‘ridan-to‘g‘ri to‘lov tizimimiz inPAYga yuboriladi va kartani o‘sha saqlaydi. Biz karta raqamini saqlamaymiz. inPAY shu telefonga kod yuboradi.',
+    'Данные карты сразу уходят в inPAY, нашу платёжную систему, которая её сохраняет. Мы не храним номер карты. inPAY пришлёт код на этот телефон.',
+  ],
+  cardFormSend: ['Get a code', 'Kod olish', 'Получить код'],
+  cardCodeSent: [
+    'inPAY texted a code to {phone} to confirm card •••• {last4}.',
+    'inPAY •••• {last4} kartani tasdiqlash uchun {phone} raqamiga kod yubordi.',
+    'inPAY отправил код на {phone}, чтобы подтвердить карту •••• {last4}.',
+  ],
+  cardCodeLabel: ['Code from the SMS', 'SMSdagi kod', 'Код из SMS'],
+  cardCodePay: ['Confirm and pay {price}', 'Tasdiqlab, {price} to‘lash', 'Подтвердить и оплатить {price}'],
+  cardCodeResend: ['Send a new code', 'Yangi kod yuborish', 'Отправить новый код'],
+  cardCodeResendIn: [
+    'New code in {seconds} s',
+    '{seconds} soniyadan keyin yangi kod',
+    'Новый код через {seconds} с',
+  ],
+  cardChangeCard: ['Use another card', 'Boshqa karta', 'Другая карта'],
   payWayCard: [
     'Pay with card •••• {last4}',
     '•••• {last4} karta bilan to‘lash',
@@ -2526,11 +2546,6 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     '{price} now and every 30 days. Turn it off any time.',
     'Hozir va keyin har 30 kunda {price} yechiladi. Istalgan vaqtda o‘chirib qo‘yishingiz mumkin.',
     '{price} сейчас и каждые 30 дней. Отключить можно в любой момент.',
-  ],
-  saveCardPay: [
-    'Save card and pay {price}',
-    'Kartani saqlab, {price} to‘lash',
-    'Сохранить карту и оплатить {price}',
   ],
   cardConfirm: [
     'Charge {price} to card •••• {last4} now?',
