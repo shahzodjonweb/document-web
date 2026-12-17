@@ -931,6 +931,64 @@
   display: block;
   margin: var(--space-3) auto 0;
 }
+/* A new deck's design on its review: its card, Back and Next, and the whole catalogue. */
+.studio-design {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+}
+.studio-quote .studio-design .meter-row {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.studio-design-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1920 / 1632;
+  object-fit: contain;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+.studio-design .field-hint {
+  margin: 0;
+}
+/* The review is one column at every width: the card stays the size Telegram shows it, Generate in reach. */
+.studio-design-card,
+.studio-design-flip,
+.studio-design-select {
+  justify-self: center;
+  max-width: 440px;
+}
+.studio-design-flip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.studio-design .button {
+  justify-content: center;
+  gap: var(--space-1);
+}
+.studio-design-flip,
+.studio-design-select {
+  width: 100%;
+}
+.studio-design-dialog {
+  width: min(760px, calc(100vw - 24px));
+}
+.studio-design-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.studio-design-dialog-head h2 {
+  font-size: 18px;
+}
 
 @media (max-width: 760px) {
   .studio-main > .panel,

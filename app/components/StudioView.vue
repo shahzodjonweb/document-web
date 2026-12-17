@@ -6,6 +6,7 @@ import {
   categoryLook,
   type StudioCategory,
 } from '../composables/useStudioCategories'
+import type { DeckCategory } from '~/components/deck/DesignPicker.vue'
 const props = defineProps<{ draftId?: string }>()
 const route = useRoute()
 const { t, count, path, locale, date } = useLocale()
@@ -167,10 +168,104 @@ const pageCeiling = computed(() => selected.value?.max_pages ?? readingPages.val
  */
 async function setPages(count: number) {
   if (isCv.value || busy.value || submissionPending.value || count < 1 || count > pageCeiling.value) return
-  form.options.pages = count
-  quote.value = null
-  await review()
+  await reprice(() => (form.options.pages = count))
 }
+/**
+ * A choice made on the review (its count, its design) saved and priced again. The
+ * review stays on screen meanwhile, its buttons waiting, rather than blinking out
+ * and back on every tap.
+ */
+const heldQuote = ref<any>(null)
+const railQuote = computed(() => quote.value || heldQuote.value)
+async function reprice(change: () => void) {
+  heldQuote.value = quote.value
+  try {
+    change()
+    quote.value = null
+    await review()
+  } finally {
+    heldQuote.value = null
+  }
+}
+
+/**
+ * A new deck's design, seen on its review before paying and flipped through as in
+ * the bot: Back and Next go through the designs picked for it (the model's ranking,
+ * else its category's looks), then on through every other design, in the server's
+ * order and with no count (owner, 2026-12-16). Select design opens the whole
+ * catalogue. A design flipped to is saved as the slide count is, and priced again.
+ */
+interface ReviewDesign {
+  id: string
+  name: string
+  card: string
+}
+const designs = ref<{ draftId: string; list: ReviewDesign[]; index: number } | null>(null)
+const designShown = computed(
+  () =>
+    isDeck.value &&
+    !revising.value &&
+    !!designs.value?.list.length &&
+    designs.value.draftId === draft.value?.id,
+)
+const designNow = computed(() => designs.value?.list[designs.value.index] || null)
+const cardBroken = ref(false)
+watch(
+  () => designNow.value?.card,
+  () => (cardBroken.value = false),
+)
+/**
+ * The order, and where the deck is in it. The first time for a deck the server asks
+ * the model for its picks and saves the draft again: true then, as its price must be
+ * asked of the new version. The review goes on without it if it fails.
+ */
+async function loadDesigns() {
+  if (!isDeck.value || revising.value || !draft.value) {
+    designs.value = null
+    return false
+  }
+  try {
+    const result = await ws.api(`/generation/drafts/${draft.value.id}/designs`, { method: 'POST' })
+    const changed = result.draft.version !== draft.value.version
+    if (changed) acceptDraft(result.draft)
+    designs.value = { draftId: result.draft.id, list: result.designs, index: result.index }
+    return changed
+  } catch {
+    designs.value = null
+    return false
+  }
+}
+async function pickDesign(id: string) {
+  if (busy.value || submissionPending.value || id === designNow.value?.id) return
+  await reprice(() => (form.options.deck_design = id))
+}
+function flipDesign(step: number) {
+  const steps = designs.value
+  const next = steps?.list[(steps.index + step + steps.list.length) % steps.list.length]
+  if (next) return pickDesign(next.id)
+}
+// Select design: the whole catalogue, as on the setup screen, read when first opened.
+const designDialog = ref<HTMLDialogElement>()
+const designCatalogue = ref<{ locale: string; categories: DeckCategory[] } | null>(null)
+const designCatalogueFailed = ref(false)
+const pickerChoice = ref('auto')
+async function openDesignPicker() {
+  pickerChoice.value = designNow.value?.id || 'auto'
+  designDialog.value?.showModal()
+  if (designCatalogue.value?.locale === locale.value) return
+  designCatalogueFailed.value = false
+  try {
+    const listed = await ws.api(`/studio/deck-designs?locale=${locale.value}`)
+    designCatalogue.value = { locale: locale.value, categories: listed.categories }
+  } catch {
+    designCatalogueFailed.value = true
+  }
+}
+watch(pickerChoice, (id) => {
+  if (!designDialog.value?.open || id === designNow.value?.id) return
+  designDialog.value.close()
+  void pickDesign(id)
+})
 
 const providerReady = computed(() => studio.config.value?.provider?.configured === true)
 const canUseTool = computed(
@@ -993,6 +1088,7 @@ async function load() {
         quote.value = pending.quote
         submissionKey.value = pending.key
         quoteStage.value = 'document'
+        designs.value = pending.designs || null
         step.value = 2
       }
       reviewHandoff.value = null
@@ -1370,14 +1466,24 @@ async function reviewAnd(go: boolean) {
       return
     }
     quoteStage.value = 'document'
-    quote.value = await ws.api(`/generation/drafts/${draft.value.id}/quote`, {
-      method: 'POST',
-      body: { version: draft.value.version },
-    })
-    submissionKey.value = crypto.randomUUID()
+    const price = () =>
+      ws.api(`/generation/drafts/${draft.value.id}/quote`, {
+        method: 'POST',
+        body: { version: draft.value.version },
+      })
+    // A new deck's designs, for its review to show and flip through: before the
+    // price, as the first time saves the draft again (the bot's review waits too).
+    if (!go) await loadDesigns()
+    quote.value = await price()
     step.value = 2
     notice.value = ''
-    if (go && quote.value.affordable !== false && !clampedFrom.value) return await submit()
+    if (go && quote.value.affordable !== false && !clampedFrom.value) {
+      submissionKey.value = crypto.randomUUID()
+      return await submit()
+    }
+    // A category's one tap stopped at the review: it shows the designs too.
+    if (go && (await loadDesigns())) quote.value = await price()
+    submissionKey.value = crypto.randomUUID()
     if (props.draftId !== draft.value.id) {
       reviewHandoff.value = {
         draftId: draft.value.id,
@@ -1385,6 +1491,7 @@ async function reviewAnd(go: boolean) {
         version: draft.value.version,
         quote: quote.value,
         key: submissionKey.value,
+        designs: designs.value,
       }
       await navigateTo(path(`/app/create/${draft.value.id}`))
     }
@@ -2401,9 +2508,55 @@ watch([cvSource, () => cvFiles.linkedin, () => cvFiles.file], invalidateQuote, {
             </div>
           </section>
         </div>
-        <aside v-if="quote" class="studio-rail">
+        <aside v-if="railQuote" class="studio-rail">
           <section class="panel studio-quote">
             <h2>{{ t('reviewTitle') }}</h2>
+            <!-- A new deck's design, seen before paying and flipped through as in the bot,
+                 with no count of designs: Back, Next, and the whole catalogue. -->
+            <section v-if="designShown && designNow" class="studio-design" data-testid="studio-design">
+              <div class="meter-row">
+                <span>{{ t('studioDesign') }}</span
+                ><strong data-testid="studio-design-name">{{ designNow.name || t('deckSetupAuto') }}</strong>
+              </div>
+              <img
+                v-if="designNow.card && !cardBroken"
+                :key="designNow.card"
+                class="studio-design-card"
+                :src="designNow.card"
+                :alt="designNow.name"
+                data-testid="studio-design-card"
+                @error="cardBroken = true"
+              />
+              <p v-else-if="designNow.id === 'auto'" class="field-hint">{{ t('deckSetupAutoHint') }}</p>
+              <div v-if="(designs?.list.length || 0) > 1" class="studio-design-flip">
+                <button
+                  type="button"
+                  class="button secondary small"
+                  data-testid="studio-design-back"
+                  :disabled="!!busy || submissionPending"
+                  @click="flipDesign(-1)"
+                >
+                  <AppIcon name="left" :size="16" />{{ t('studioDesignBack') }}</button
+                ><button
+                  type="button"
+                  class="button secondary small"
+                  data-testid="studio-design-next"
+                  :disabled="!!busy || submissionPending"
+                  @click="flipDesign(1)"
+                >
+                  {{ t('studioDesignNext') }}<AppIcon name="right" :size="16" />
+                </button>
+              </div>
+              <button
+                type="button"
+                class="button secondary small studio-design-select"
+                data-testid="studio-design-select"
+                :disabled="!!busy || submissionPending"
+                @click="openDesignPicker"
+              >
+                <AppIcon name="palette" :size="16" />{{ t('studioSelectDesign') }}
+              </button>
+            </section>
             <!-- A CV's length is the template's to fit: said, not set. -->
             <template v-if="isCv">
               <!-- What the CV is made from: the way it was started, and its files by name. -->
@@ -2466,9 +2619,9 @@ watch([cvSource, () => cvFiles.linkedin, () => cvFiles.file], invalidateQuote, {
               {{ t('studioPagesClamped', { asked: clampedFrom, given: readingPages }) }}
             </p>
             <!-- An edit counts against the file's own edits, not the week's documents. -->
-            <WeeklyLine v-if="!revising" kind="ai" :usage="quote.usage" />
-            <p class="quote-expiry">{{ t('quoteExpires') }} {{ date(quote.expires_at, true) }}</p>
-            <div v-if="quote.affordable === false" class="warning-banner" data-testid="weekly-limit">
+            <WeeklyLine v-if="!revising" kind="ai" :usage="railQuote.usage" />
+            <p class="quote-expiry">{{ t('quoteExpires') }} {{ date(railQuote.expires_at, true) }}</p>
+            <div v-if="railQuote.affordable === false" class="warning-banner" data-testid="weekly-limit">
               <AppIcon name="alert" :size="17" /><span
                 >{{ t(revising ? 'editLimitReached' : 'quotaExceeded') }}
                 <NuxtLink :to="path('/app/billing')" class="text-link">{{ t('studioSeePlans') }}</NuxtLink></span
@@ -2476,7 +2629,7 @@ watch([cvSource, () => cvFiles.linkedin, () => cvFiles.file], invalidateQuote, {
             </div>
             <button
               class="button primary full"
-              :disabled="!!busy || quote.affordable === false"
+              :disabled="!!busy || !quote || quote.affordable === false"
               @click="generate"
             >
               {{
@@ -2501,6 +2654,29 @@ watch([cvSource, () => cvFiles.linkedin, () => cvFiles.file], invalidateQuote, {
             </button>
           </section>
         </aside>
+        <dialog
+          ref="designDialog"
+          class="antibot-dialog studio-design-dialog"
+          :aria-label="t('studioSelectDesign')"
+          data-testid="studio-design-dialog"
+        >
+          <div class="studio-design-dialog-head">
+            <h2>{{ t('studioSelectDesign') }}</h2>
+            <button type="button" class="icon-button" :aria-label="t('closePanel')" @click="designDialog?.close()">
+              <AppIcon name="x" :size="18" />
+            </button>
+          </div>
+          <p v-if="designCatalogueFailed" class="warning-banner" role="alert">{{ t('genericError') }}</p>
+          <div v-else-if="!designCatalogue" class="loading-state">
+            <AppIcon name="loader" class="spin" :size="22" />{{ t('loading') }}
+          </div>
+          <DeckDesignPicker
+            v-else
+            v-model="pickerChoice"
+            :categories="designCatalogue.categories"
+            :auto="designs?.list.some((entry) => entry.id === 'auto')"
+          />
+        </dialog>
       </div></template
       ></template
     >
