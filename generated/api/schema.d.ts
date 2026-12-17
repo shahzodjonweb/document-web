@@ -942,6 +942,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/generation/drafts/{id}/designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The designs a new deck's review flips through with Back and Next, in order: the designs picked for it (the model's ranking, else its category's looks and the general ones), then every other design; past the last it comes round to the first. The first call for a deck asks the model to rank its picks, a few seconds, and saves the draft as a new version: ask the quote after it, of the draft returned. A design is flipped to by saving `options.deck_design` on the draft (`auto` for the model's choice). `controls_expired` for a change, `generation_finished` for a deck already made, `invalid_parameters` for anything but `ai.pptx`. */
+        post: operations["reviewDeckDesigns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/generation/drafts/{id}/export-quote": {
         parameters: {
             query?: never;
@@ -7686,6 +7703,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationDraft"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewDeckDesigns: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        designs: {
+                            /** @description An absolute address of the design's card (its cover over two slides, in the deck's language), the picture the bot shows above its review; empty for `auto` or when there is none. */
+                            card: string;
+                            /** @description A design id, or `auto` for the model's choice while writing. */
+                            id: string;
+                            /** @description The design's name; empty for `auto`. */
+                            name: string;
+                        }[];
+                        draft: components["schemas"]["GenerationDraft"];
+                        /** @description Where the deck's own design is in `designs`, from 0. */
+                        index: number;
+                    };
                 };
             };
             /** @description Invalid request */

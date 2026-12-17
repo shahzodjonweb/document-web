@@ -187,6 +187,24 @@ const cvCatalogue = {
   ],
 }
 // A small A4-shaped PNG: a template's cover, and the portrait the CV pass uploads.
+// A deck review's designs (POST …/designs) and the Select design catalogue.
+const DESIGN_ORDER = ['auto', 'observatory', 'tangram', 'forest']
+const deckColours = {
+  accent: '#1f6f5c', surface: '#ffffff', cover_fill: '#0f2a24', cover_ink: '#ffffff', heading: '#0f2a24',
+  ink: '#1d2421', muted: '#5f6b66', accent_soft: '#cfe3dc', card: '#f4f7f6',
+}
+const deckCatalogue = {
+  default_pages: 10,
+  categories: [
+    {
+      id: 'nature',
+      name: 'Nature',
+      designs: ['forest', 'tangram', 'observatory'].map((key) => ({
+        id: key, name: key[0].toUpperCase() + key.slice(1), theme: 'light', heading_font: 'Georgia', colours: deckColours,
+      })),
+    },
+  ],
+}
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAABUAAAAeCAIAAABMssICAAAAN0lEQVR42mOUt8pgoAAwMVAGRrp+xv///w9l97PAWSfPXSdem7mR5uDw/6j7R90/6v5R9w+U+wFRIC3rnHdRvQAAAABJRU5ErkJggg==',
   'base64',
@@ -499,6 +517,7 @@ await context.route(`${origin}/api/v1/**`, async (route) => {
           : config,
     )
   if (endpoint === '/studio/cv-templates') return json(cvCatalogue)
+  if (endpoint === '/studio/deck-designs') return json(deckCatalogue)
   if (/^\/studio\/cv-templates\/[\w-]+\.png$/.test(endpoint))
     return route.fulfill({ status: 200, contentType: 'image/png', body: PNG })
   if (endpoint === '/files/uploads') {
@@ -699,11 +718,26 @@ await context.route(`${origin}/api/v1/**`, async (route) => {
     drafts.set(draft.id, draft)
     return json(draft, 201)
   }
-  const draftRoute = endpoint.match(/^\/generation\/drafts\/([^/]+)(?:\/(outline|quote))?$/)
+  const draftRoute = endpoint.match(/^\/generation\/drafts\/([^/]+)(?:\/(outline|quote|designs))?$/)
   if (draftRoute) {
     const draft = drafts.get(draftRoute[1])
     if (!draft) return failure('not_found')
     if (method === 'GET') return json(draft)
+    // A new deck's designs, in the server's order (the picks, then every other one),
+    // the deck's own among them; nothing is ranked here, so the draft is as it was.
+    if (draftRoute[2] === 'designs') {
+      if (draft.feature_id !== 'ai.pptx') return json({ error: { code: 'invalid_parameters', message: 'invalid' } }, 400)
+      const now = draft.options?.deck_design && draft.options.deck_design !== 'auto' ? draft.options.deck_design : 'auto'
+      return json({
+        draft,
+        index: DESIGN_ORDER.indexOf(now),
+        designs: DESIGN_ORDER.map((key) => ({
+          id: key,
+          name: key === 'auto' ? '' : key[0].toUpperCase() + key.slice(1),
+          card: key === 'auto' ? '' : `data:image/png;base64,${PNG.toString('base64')}`,
+        })),
+      })
+    }
     if (body.version !== draft.version) return failure('version_conflict')
     if (draftRoute[2] === 'quote') {
       const quote = {
@@ -839,15 +873,20 @@ async function reviewNew() {
   const writes = requests
     .slice(beforeWrites)
     .filter((request) => request.method !== 'GET' && request.path.startsWith('/generation/'))
+  const created = lastDraftRequest().body
+  // A new deck asks for its designs between the two, for its review to flip through.
   assert.deepEqual(
-    writes.map((request) => [request.method, request.path.endsWith('/quote') ? 'quote' : request.path]),
+    writes.map((request) => [
+      request.method,
+      request.path.endsWith('/quote') ? 'quote' : request.path.endsWith('/designs') ? 'designs' : request.path,
+    ]),
     [
       ['POST', '/generation/drafts'],
+      ...(created.feature_id === 'ai.pptx' ? [['POST', 'designs']] : []),
       ['POST', 'quote'],
     ],
     'Fresh review is draft → quote, without extra authoring calls',
   )
-  const created = lastDraftRequest().body
   assert.ok(created.title.trim(), 'Title is derived when it was not requested from the user')
   return created
 }
@@ -1083,6 +1122,42 @@ try {
     'Focus lands on the service that changed, not on the page',
   )
   assert.equal((await reviewNew()).feature_id, 'ai.pptx')
+  // Its design on the review, flipped as in the bot: Back and Next with no count of
+  // designs, each saved as an option and priced again, and the whole catalogue.
+  const designName = () => page.getByTestId('studio-design-name').innerText()
+  await page.getByTestId('studio-design').waitFor()
+  assert.equal(await designName(), 'Auto')
+  assert.ok(!/\d+\s*\/\s*\d+/.test(await page.getByTestId('studio-design').innerText()), 'no count of designs')
+  const flip = async (testId, expected) => {
+    const before = requests.length
+    await page.getByTestId(testId).click()
+    await page.waitForFunction(
+      (name) => document.querySelector('[data-testid="studio-design-name"]')?.textContent === name,
+      expected,
+    )
+    await quotePanel().waitFor()
+    await page.waitForFunction(() => !document.querySelector('[data-testid="studio-design-next"]')?.disabled)
+    return requests.slice(before).filter((request) => request.method !== 'GET')
+  }
+  const next = await flip('studio-design-next', 'Observatory')
+  assert.equal(next.find((request) => request.method === 'PATCH')?.body.options.deck_design, 'observatory')
+  assert.ok(next.some((request) => request.path.endsWith('/quote')), 'a design flipped to is priced again')
+  assert.equal(await page.getByTestId('studio-design-card').count(), 1, 'the design is seen before paying')
+  await flip('studio-design-next', 'Tangram')
+  await flip('studio-design-back', 'Observatory')
+  await flip('studio-design-back', 'Auto')
+  assert.equal(await page.getByTestId('studio-design-card').count(), 0, 'Auto has no picture yet')
+  // Back from the first comes round to the last.
+  await flip('studio-design-back', 'Forest')
+  await page.getByTestId('studio-design-select').click()
+  const dialog = page.getByTestId('studio-design-dialog')
+  await dialog.locator('[data-design="tangram"]').click()
+  await page.waitForFunction(() => !document.querySelector('[data-testid="studio-design-dialog"]')?.open)
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="studio-design-name"]')?.textContent === 'Tangram',
+  )
+  assert.equal(requests.filter((request) => request.method === 'PATCH').at(-1)?.body.options.deck_design, 'tangram')
+  checks.push('A new deck\'s review flips its design with Back and Next, no count, and Select design opens the catalogue')
 
   // A slide word is as often the topic as the request: it counts only when it
   // is asked for (a count, or a make/need verb beside it), never when a

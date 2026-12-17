@@ -1821,6 +1821,11 @@ export const extendedEntries: Record<string, [string, string, string]> = {
     'Всё готово. Чтобы сменить шаблон или фото, вернитесь к шагу «Ваша идея».',
   ],
   studioCvTemplate: ['Template', 'Shablon', 'Шаблон'],
+  // A new deck's design on its review, flipped as in the bot (no count of designs).
+  studioDesign: ['Design', 'Dizayn', 'Дизайн'],
+  studioDesignBack: ['Back', 'Orqaga', 'Назад'],
+  studioDesignNext: ['Next', 'Oldinga', 'Вперёд'],
+  studioSelectDesign: ['Select design', 'Dizaynni tanlash', 'Выбрать дизайн'],
   studioCvPhoto: ['Photo (optional)', 'Foto (ixtiyoriy)', 'Фото (необязательно)'],
   // A phone's photo is made smaller in the browser before it is sent, so the
   // original may be larger than the 5 MB and 6 megapixels the server takes.
