@@ -1,0 +1,528 @@
+/*
+ * The IELTS section (components/ielts/*): hub, essay check, result, library. Its
+ * classes start with `ielts-`; it reads the palette's tokens only, so the dark theme and
+ * Telegram's themes follow. Loaded before frame.css and miniapp.css, whose list cells
+ * (.tg-list, .tg-cell) it reuses as they are.
+ */
+
+.ielts-page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 760px;
+  min-width: 0;
+}
+.ielts-page > .page-heading,
+.ielts-page .info-banner,
+.ielts-page .warning-banner,
+.ielts-page .error-banner,
+.ielts-page .success-banner {
+  margin: 0;
+}
+.ielts-page h1 {
+  overflow-wrap: anywhere;
+}
+.ielts-page .back-link {
+  margin-bottom: var(--space-2);
+}
+.ielts-page h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+}
+.ielts-page h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-base);
+}
+.ielts-closed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+/* A button drawn as a list cell, as the links beside it. */
+.ielts-page button.tg-cell {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tg-cell-icon[data-tone='ielts-write'] {
+  background: #2f6fd6;
+  color: #ffffff;
+}
+.tg-cell-icon[data-tone='ielts-library'] {
+  background: #2e9e63;
+  color: #ffffff;
+}
+.tg-cell-icon[data-tone='ielts-check'] {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.ielts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.ielts-forget {
+  justify-self: start;
+  color: var(--muted);
+}
+.ielts-empty {
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--muted);
+}
+.ielts-counts {
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+/* ------------------------------------------------------------ hub */
+
+.ielts-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.ielts-profile > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.ielts-profile-form {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.ielts-profile-form h2 {
+  margin: 0;
+}
+.ielts-profile-form .form-field {
+  margin: 0;
+}
+.ielts-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ielts-choices legend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ielts-chip {
+  position: relative;
+  display: inline-flex;
+}
+.ielts-chip input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.ielts-chip span {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ielts-chip input:checked + span {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+.ielts-chip input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ielts-bands {
+  padding: var(--space-4);
+}
+.ielts-bands table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ielts-bands th,
+.ielts-bands td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  text-align: right;
+}
+.ielts-bands th[scope='row'] {
+  text-align: left;
+  font-weight: 600;
+}
+.ielts-bands thead th {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ielts-bands .ielts-overall th,
+.ielts-bands .ielts-overall td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+.ielts-gap {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.ielts-band-tag {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ the essay check */
+
+.ielts-step {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.ielts-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  margin: 0;
+}
+.ielts-step-head span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.ielts-question {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.ielts-question h2 {
+  margin: 0;
+}
+.ielts-question summary {
+  cursor: pointer;
+}
+.ielts-question[open] summary {
+  margin-bottom: var(--space-3);
+}
+.ielts-question .text-link {
+  justify-self: start;
+}
+.ielts-question-text {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+.ielts-chart {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+.ielts-own {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.ielts-own .form-field {
+  margin: 0;
+}
+.ielts-file {
+  position: relative;
+  justify-self: start;
+  overflow: hidden;
+  cursor: pointer;
+}
+.ielts-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ielts-file:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ielts-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+}
+.ielts-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+.ielts-timer span,
+.ielts-timer .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ielts-timer.running span {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.ielts-essay {
+  margin: 0;
+}
+.ielts-essay textarea {
+  min-height: 320px;
+  resize: vertical;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.ielts-count {
+  display: flex;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ielts-count.short .num {
+  color: var(--warning-ink);
+}
+.ielts-upload {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.ielts-upload p,
+.ielts-upload small {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ------------------------------------------------------------ the result */
+
+.ielts-waiting {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+}
+.ielts-waiting h1 {
+  font-size: var(--text-lg);
+}
+.ielts-waiting p {
+  margin: 0;
+}
+.ielts-band-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+.ielts-band-card p {
+  margin: 0;
+}
+.ielts-band-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ielts-overall-band {
+  font: 700 56px / 1 var(--font-display);
+  color: var(--ink);
+}
+.ielts-band-target {
+  color: var(--muted);
+}
+.ielts-criteria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+.ielts-criteria li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'short band' 'name name';
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.ielts-criterion-short {
+  grid-area: short;
+  font-weight: 700;
+}
+.ielts-criteria li strong {
+  grid-area: band;
+  justify-self: end;
+  font-size: var(--text-lg);
+}
+.ielts-criterion-name {
+  grid-area: name;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.ielts-block {
+  padding: var(--space-4) var(--space-5);
+  min-width: 0;
+}
+.ielts-block p {
+  margin: 0 0 var(--space-3);
+  line-height: 1.65;
+}
+.ielts-block p:last-child {
+  margin-bottom: 0;
+}
+.ielts-block ul,
+.ielts-block ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  line-height: 1.6;
+}
+.ielts-criteria-detail {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+.ielts-criteria-detail details + details {
+  border-top: 1px solid var(--hairline);
+}
+.ielts-criteria-detail summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ielts-criteria-detail ul {
+  padding-bottom: var(--space-3);
+}
+.ielts-essay-marked {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ielts-essay-marked mark {
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: var(--warning-tint);
+  color: var(--ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.ielts-essay-marked mark[data-criterion='task'] {
+  background: var(--info-tint);
+}
+.ielts-essay-marked mark[data-criterion='coherence'] {
+  background: var(--success-tint);
+}
+.ielts-essay-marked mark[data-criterion='grammar'] {
+  background: var(--error-tint);
+}
+.ielts-essay-marked sup {
+  margin-right: 2px;
+  color: var(--ink);
+  font-size: 0.7em;
+  font-weight: 700;
+}
+.ielts-notes li {
+  display: grid;
+  gap: 2px;
+}
+.ielts-note-fix s {
+  color: var(--muted);
+}
+.ielts-note-tag {
+  justify-self: start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.ielts-note-why {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.ielts-vocabulary {
+  list-style: none;
+  padding-left: 0 !important;
+}
+.ielts-vocabulary li {
+  display: grid;
+  gap: 2px;
+}
+.ielts-vocabulary s {
+  color: var(--muted);
+}
+.ielts-vocabulary small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.ielts-pdf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.ielts-pdf > span {
+  flex: 1;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ library */
+
+.ielts-items {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ielts-item {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.ielts-item-text {
+  display: grid;
+  gap: 2px;
+}
+.ielts-item-text small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.ielts-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ielts-more {
+  justify-self: center;
+}

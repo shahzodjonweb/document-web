@@ -439,6 +439,8 @@ async function openContext({
       }
       return json(jobBody(job))
     }
+    // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+    if (endpoint === '/ielts/config') return json({ available: false })
     if (endpoint === '/studio/config') {
       if (configFails) return json({ error: { code: 'upstream_unavailable' } }, 503)
       if (configDelay) await new Promise((resolve) => setTimeout(resolve, configDelay))

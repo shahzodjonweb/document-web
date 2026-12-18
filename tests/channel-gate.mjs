@@ -107,6 +107,8 @@ await context.route(`${origin}/api/v1/**`, async (route) => {
     payment = { ...payment, status: 'cancelled' }
     return json(payment)
   }
+  // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+  if (endpoint === '/ielts/config') return json({ available: false })
   if (endpoint === '/studio/config') return json({ provider: { mode: 'openai', configured: true }, features: [], default_pages: 10 })
   // Home reads AI PDF's and AI Slides' kinds with the rest; none here.
   if (endpoint === '/studio/categories') return json({ features: {} })

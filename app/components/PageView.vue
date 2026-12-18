@@ -66,6 +66,7 @@ const titles: [string, string][] = [
   ['/app/guide', 'guide'],
   ['/app/workflows', 'workflows'],
   ['/app/referrals', 'referrals'],
+  ['/app/ielts', 'ieltsNav'],
   ['/app/account', 'navProfile'],
   ['/help', 'help'],
 ]
@@ -118,6 +119,9 @@ useHead(() =>
   /><LazyEditorShell
     v-else-if="view === '/app/editor' || view.startsWith('/app/editor/')"
     :document-id="view.split('/')[3]"
+  /><IeltsSection
+    v-else-if="view === '/app/ielts' || view.startsWith('/app/ielts/')"
+    :view="view"
   /><ReferralsView v-else-if="view === '/app/referrals'" /><AccountHubView v-else-if="view === '/app/account'" /><BotView
     v-else-if="view === '/app/bot'"
   /><ToolsView v-else-if="view === '/app/tools' || view === '/tools'" /><PublicToolView

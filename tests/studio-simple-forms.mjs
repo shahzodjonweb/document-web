@@ -503,6 +503,8 @@ await context.route(`${origin}/api/v1/**`, async (route) => {
   if (endpoint === '/usage') return json({ plan: 'free', week, ...weekUsage() })
   // No category list: Create opens today's form (tests/studio-categories.mjs has the lists).
   if (endpoint === '/studio/categories') return json({ features: { 'ai.pdf_topic': [], 'ai.pptx': [] } })
+  // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+  if (endpoint === '/ielts/config') return json({ available: false })
   if (endpoint === '/studio/config')
     return json(
       legacyCv

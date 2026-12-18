@@ -5,6 +5,7 @@ const router = useRouter()
 const { t, count, path, locale, localePath } = useLocale()
 const ws = useWorkspace()
 const studio = useStudio()
+const ielts = useIelts()
 const categories = useStudioCategories()
 const auth = useAuthentication()
 const telegram = useTelegramApp()
@@ -33,6 +34,8 @@ const workNav = computed<NavItem[]>(() => [
     : []),
   { key: 'tools', label: 'navTools', url: '/app/tools', icon: 'tools' },
   ...(studio.config.value ? [{ key: 'editor', label: 'editor', url: '/app/editor', icon: 'edit' }] : []),
+  // Only for the accounts IELTS is shown to (GET /ielts/config).
+  ...(ielts.available.value ? [{ key: 'ielts', label: 'ieltsNav', url: '/app/ielts', icon: 'graduation' }] : []),
   { key: 'tasks', label: 'navTasks', url: '/app/jobs', icon: 'tasks' },
   ...(studio.config.value && hasWorkflows.value
     ? [{ key: 'workflows', label: 'workflows', url: '/app/workflows', icon: 'reorder' }]
@@ -99,6 +102,7 @@ const routeBack = computed(
 )
 function parentOf(value: string) {
   if (value.startsWith('/app/jobs/')) return '/app/jobs'
+  if (value.startsWith('/app/ielts/')) return '/app/ielts'
   if (/^\/app\/(billing|referrals|settings|support|guide|workflows)(\/|$)/.test(value)) return '/app/account'
   return '/app'
 }
@@ -112,6 +116,11 @@ watch(user, (value) => {
   if (value && !(editorFrame.onDocument.value && studio.config.value)) studio.load()
   else if (!value) studio.config.value = null
 })
+// Another account (a new sign-in, a sign-out) may be shown IELTS or not; a saved profile is the same one.
+watch(
+  () => user.value?.id,
+  () => ielts.load(true),
+)
 const title = computed(() => {
   // Under the editor's menu entry, but slides, not a PDF.
   if (editorFrame.onDeck.value) return t('deckEditorTitle')
@@ -254,6 +263,8 @@ const START_SCREENS: Record<string, string> = {
   create_slides: '/app/create?feature=ai.pptx',
   create_cv: '/app/create?feature=ai.cv',
   scan: '/app/tools/pdf.images_to_pdf',
+  ielts: '/app/ielts',
+  ielts_writing: '/app/ielts/writing',
 }
 function startScreen(value: string) {
   if (START_SCREENS[value]) return START_SCREENS[value]
@@ -340,6 +351,8 @@ onMounted(async () => {
       ws.loadPlans(),
       ws.loadAccount(),
       config,
+      // Home's IELTS card and the menu's entry: read with the rest, so they do not appear late.
+      ielts.load(),
       // Home shows AI PDF's and AI Slides' kinds: read with the rest, so it opens whole.
       view.value === '/app' ? categories.load() : null,
     ])

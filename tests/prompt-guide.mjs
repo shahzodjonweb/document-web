@@ -77,6 +77,8 @@ await page.route('**/*', async (route) => {
   if (endpoint === '/generation/drafts') return json({ results: [] })
   // No category list: Create opens today's form (tests/studio-categories.mjs has the lists).
   if (endpoint === '/studio/categories') return json({ features: { 'ai.pdf_topic': [], 'ai.pptx': [] } })
+  // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+  if (endpoint === '/ielts/config') return json({ available: false })
   if (endpoint === '/studio/config')
     return json({
       provider: { mode: 'openai', configured: true },

@@ -1,6 +1,7 @@
 import { authenticationEntries } from './authentication.ts'
 import { categoryEntries } from './categories.ts'
 import { extendedEntries, extendedToolDescriptions, extendedToolNames } from './extended.ts'
+import { ieltsEntries } from './ielts.ts'
 import { miniAppEntries } from './miniapp.ts'
 import { site } from './site.ts'
 export type Locale = 'en' | 'uz' | 'ru'
@@ -912,6 +913,10 @@ for (const [key, value] of Object.entries(categoryEntries)) {
   if (!(key in entries)) entries[key] = value
 }
 for (const [key, value] of Object.entries(extendedEntries)) {
+  if (!(key in entries)) entries[key] = value
+}
+// The IELTS section: every key starts with `ielts`, so none replaces another.
+for (const [key, value] of Object.entries(ieltsEntries)) {
   if (!(key in entries)) entries[key] = value
 }
 // The public site's copy (docs/site): every key starts with `site`, so none replaces the app's.
