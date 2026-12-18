@@ -101,7 +101,21 @@ Bot API 10.2 Telegram's methods do not work on another site inside the web view.
 
 `t.me/<bot>?startapp=<name>` (once the owner sets the bot's Main Mini App in @BotFather) opens:
 `tools`, `jobs`, `plans`, `invite`, `settings`, `help`, `profile`, `create_pdf`,
-`create_slides`, `create_cv`, `scan`, or `job_<id without dashes>`. Anything else is Home.
+`create_slides`, `create_cv`, `scan`, `ielts`, `ielts_writing`, or `job_<id without dashes>`.
+Anything else is Home. `ielts` and `ielts_writing` show IELTS only to the accounts it is shown to
+(`GET /ielts/config`); others see that it is not open for them.
+
+## IELTS preparation
+
+`/app/ielts…` (components/ielts/, locales/ielts.ts, assets/css/ielts.css) is the bot's IELTS hub
+for the accounts it is shown to: a Home card and a menu entry appear only then. The hub (three
+questions the first time, the essay check, the library by skill, the student's bands), the
+check itself (task, question, a typed essay with a word count and an exam timer, or photos and
+files read into the box first), its result (bands, the marked essay, notes, better words, the PDF)
+and the library. Telegram's Back walks the check's steps, then leads to the hub. Inside Telegram
+the check's report comes to the chat too (`deliver_to_chat`), the bottom button sends the essay
+and saves the PDF, and library PDFs are saved by Telegram from a short-lived link
+(`POST /ielts/library/{slug}/{part}/link`). `npm run test:ielts` covers it.
 
 ## AI categories on Create
 

@@ -232,6 +232,8 @@ async function open(options = {}) {
       state.latest = state.created.id
       return json(state.created, 201)
     }
+    // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+    if (endpoint === '/ielts/config') return json({ available: false })
     if (endpoint === '/studio/config') return json({ provider: { mode: 'openai', configured: true }, features: [], default_pages: 10 })
     if (endpoint === '/jobs') return json({ results: [], count: 0 })
     unexpected.push(`${method} ${endpoint}`)

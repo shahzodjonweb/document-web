@@ -112,6 +112,8 @@ async function open({ width = 1440, telegram = false } = {}) {
     if (endpoint === '/plans') return json({ plans, currency: 'UZS', period_seconds: 2592000, draft: false })
     if (endpoint === '/usage') return json(usage)
     if (endpoint === '/channels') return json({ required: false, joined: true, channels: [] })
+    // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+    if (endpoint === '/ielts/config') return json({ available: false })
     if (endpoint === '/studio/config')
       return json({ provider: { mode: 'openai', configured: true }, default_pages: 10,
         features: [{ id: 'ai.pdf_topic', name: 'PDF Document', eligible: true }] })

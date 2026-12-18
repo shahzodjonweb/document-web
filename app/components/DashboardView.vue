@@ -7,6 +7,9 @@
 const { t, path, date, timeZone } = useLocale()
 const ws = useWorkspace()
 const studio = useStudio()
+// IELTS preparation sits with the AI services, for the accounts it is shown to.
+const ielts = useIelts()
+onMounted(() => ielts.load())
 const { sorted, name, description } = useTools()
 const firstName = computed(() => (ws.user.value?.display_name || '').trim().split(/\s+/)[0] || '')
 // The week's limits reset on Monday 00:00 in Tashkent, shown in this device's zone.
@@ -82,7 +85,7 @@ watch(gate, (value) => {
       {{ t('channelsBannerAction') }}
     </button>
   </div>
-  <section v-if="aiShortcuts.length" class="home-section">
+  <section v-if="aiShortcuts.length || ielts.available.value" class="home-section">
     <div class="section-heading">
       <h2>{{ t('navCreate') }}</h2>
     </div>
@@ -106,6 +109,16 @@ watch(gate, (value) => {
           ><AppIcon class="tool-arrow" name="right" :size="18"
         /></NuxtLink>
       </template>
+      <NuxtLink
+        v-if="ielts.available.value"
+        :to="path('/app/ielts')"
+        class="ai-shortcut panel"
+        data-testid="home-ielts"
+        ><span class="tool-icon ai"><AppIcon name="graduation" :size="22" /></span
+        ><span class="ai-shortcut-copy"
+          ><strong>{{ t('ieltsNav') }}</strong><span>{{ t('ieltsHomeLead') }}</span></span
+        ><AppIcon class="tool-arrow" name="right" :size="18"
+      /></NuxtLink>
     </div>
   </section>
   <div v-if="tg" class="tg-shortcuts">

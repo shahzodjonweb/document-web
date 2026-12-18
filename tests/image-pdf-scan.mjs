@@ -126,6 +126,8 @@ try {
       if (endpoint === '/usage')
         return json({ plan: 'free', week: { starts_at: '2026-10-11T19:00:00Z', resets_at: '2026-10-18T19:00:00Z', time_zone: 'Asia/Tashkent' }, resets_at: '2026-10-18T19:00:00Z',
       ai_documents: { limit: 5, used: 0, remaining: 5 }, file_jobs: { limit: 15, used: 0, remaining: 15 }, edits_per_file: 3 })
+      // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+      if (endpoint === '/ielts/config') return json({ available: false })
       if (endpoint === '/studio/config') return json({ features: [], provider: {}, limits: {} })
       if (endpoint === '/jobs' && method === 'GET') return json({ results: [], count: 0 })
       if (endpoint === '/channels') return json({ required: false, joined: true, channels: [] })

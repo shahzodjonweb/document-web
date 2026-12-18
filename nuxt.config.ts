@@ -46,6 +46,8 @@ export default defineNuxtConfig({
     '~/assets/css/brand.css',
     '~/assets/css/components.css',
     '~/assets/css/screens.css',
+    // The IELTS section's screens (ielts- classes), ahead of the frame as the other screens are.
+    '~/assets/css/ielts.css',
     '~/assets/css/frame.css',
     // Inside Telegram (html.tg-app): after the frame, whose rules it changes there.
     '~/assets/css/miniapp.css',

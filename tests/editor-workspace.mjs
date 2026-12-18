@@ -306,6 +306,8 @@ const fixtureApi = async (route) => {
     return json({ plan: 'free', week: { starts_at: '2026-10-11T19:00:00Z', resets_at: '2026-10-18T19:00:00Z', time_zone: 'Asia/Tashkent' }, resets_at: '2026-10-18T19:00:00Z',
       ai_documents: { limit: 5, used: 0, remaining: 5 }, file_jobs: { limit: 15, used: 4, remaining: 11 }, edits_per_file: 3 })
   if (endpoint === '/jobs' && method === 'GET') return json({ results: [...jobs.values()], count: jobs.size })
+  // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+  if (endpoint === '/ielts/config') return json({ available: false })
   if (endpoint === '/studio/config') return json({ features: [], limits: {}, provider: {} })
   // Every plan keeps 30 form templates; a cap of zero means saving them is off for everyone.
   if (endpoint === '/editor/form-templates')

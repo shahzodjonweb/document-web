@@ -82,6 +82,8 @@ await context.route(`${origin}/api/v1/**`, async (route) => {
   if (endpoint === '/channels') return json({ required: false, joined: true, channels: [] })
   // Home reads AI PDF's and AI Slides' kinds with the rest: none, so its cards stay as they were.
   if (endpoint === '/studio/categories') return json({ features: {} })
+  // IELTS is shown to no account here (tests/ielts-writing.mjs covers it).
+  if (endpoint === '/ielts/config') return json({ available: false })
   if (endpoint === '/studio/config')
     return json({
       provider: { mode: 'openai', configured: true },

@@ -1194,6 +1194,213 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ielts/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The student's checks, newest first, bands only. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["listIeltsAttempts"];
+        put?: never;
+        post?: never;
+        /** @description Deletes every check and read of the account (a check being scored finishes first). Report files already made stay until they expire. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        delete: operations["deleteIeltsHistory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/attempts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One check; once `done`, with its feedback, question and essay. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["getIeltsAttempt"];
+        put?: never;
+        post?: never;
+        /** @description Refused with `ielts_attempt_busy` (409) while it is being scored. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        delete: operations["deleteIeltsAttempt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether IELTS is shown to this account (Admin → IELTS bank, with beta tools on). When `available` is false nothing else is returned and every other `/ielts` route is refused: draw no IELTS entry. */
+        get: operations["getIeltsConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/essay-reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reads the writing in photos, a scan or a file, in a queue the accounts take turns in; ask `GET /ielts/essay-reads/{id}` every two seconds until `done` or `failed`. Free, 10 a day per account (`ielts_read_limit`, 429). Refused with `ielts_read_mixed` (a typed file with others), `ielts_read_pages` (413) or `unsupported_file`. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["createIeltsEssayRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/essay-reads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["getIeltsEssayRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Published practice items, newest first, 20 a page. Free for every plan. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["listIeltsLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/library/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["getIeltsItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/library/{slug}/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task's chart as PNG (when `has_picture`). Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["downloadIeltsItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/library/{slug}/{part}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A link for Telegram to fetch an item's file itself (the Mini App's WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["createIeltsItemLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["getIeltsProfile"];
+        /** @description Sets the fields given; null or empty clears one. `target_band` is one of `/ielts/config` `targets`. `onboarded` true marks the four questions answered or skipped. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        put: operations["updateIeltsProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/questions/random": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A published question for `task` the student has not checked an essay on, or any when all are used; `not_found` (404) with none. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["randomIeltsQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/writing/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Quotes an essay check (`ielts.writing_check`), one of the week's AI documents; run it with `POST /jobs` and the quote id, and the job's file is the report PDF. Refused before anything is counted with `ielts_essay_too_short` (fewer than 50 words), `ielts_essay_too_long`, `ielts_essay_not_english`, `ielts_question_required`, `ielts_essay_required`, `ielts_reading` (the read is not done) or `weekly_ai_limit`. `under_length` warns of an essay under the task's words, whose task band is lowered. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["quoteIeltsWritingCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs": {
         parameters: {
             query?: never;
@@ -2392,6 +2599,129 @@ export interface components {
             /** @enum {string} */
             layout?: "auto" | "cover" | "agenda" | "section" | "bullets" | "paragraph" | "definition" | "two_column" | "statement" | "quote" | "big_number" | "stats" | "timeline" | "process" | "comparison" | "pros_cons" | "cards" | "matrix" | "chart" | "table" | "image_split" | "image_text" | "image_full" | "closing";
             notes?: string;
+        };
+        IeltsAttempt: {
+            /** Format: date-time */
+            created_at: string;
+            error: string | null;
+            /** @description Only on `/ielts/attempts/{id}` once done. */
+            essay?: string;
+            /** @description Only on `/ielts/attempts/{id}` once done. Issue offsets point into `essay`. */
+            feedback?: {
+                criteria: {
+                    band: number;
+                    issues: {
+                        correction: string;
+                        end: number;
+                        explanation: string;
+                        /** @description The note's number in the marked essay. */
+                        n: number;
+                        quote: string;
+                        start: number;
+                    }[];
+                    /** @enum {unknown} */
+                    key: "task" | "coherence" | "lexical" | "grammar";
+                    /** @enum {unknown} */
+                    name: "task_response" | "task_achievement" | "coherence" | "lexical" | "grammar";
+                    reasons: string[];
+                }[];
+                fix_first: string[];
+                flags: {
+                    memorised: boolean;
+                    not_english: boolean;
+                    off_topic: boolean;
+                };
+                /** @enum {unknown} */
+                language: "en" | "uz" | "ru";
+                progress: string[];
+                rewrite: string[];
+                summary: string;
+                /** @description Bands the task criterion lost for being under the task's words. */
+                under_length: number;
+                vocabulary: {
+                    better: string;
+                    example: string;
+                    used: string;
+                }[];
+            };
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: uuid */
+            id: string;
+            item_slug: string | null;
+            /** Format: uuid */
+            job_id: string | null;
+            label: string;
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            overall: string | null;
+            /** Format: uuid */
+            previous_id: string | null;
+            /** @description Only on `/ielts/attempts/{id}` once done. */
+            question?: string;
+            /** @description Whole bands by criterion: `task`, `coherence`, `lexical`, `grammar`. */
+            scores: Record<string, never>;
+            /** @enum {unknown} */
+            status: "scoring" | "done" | "failed";
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            target_band: string | null;
+            /** @enum {unknown} */
+            task: "task2" | "task1_academic" | "task1_general";
+            words: number;
+        };
+        IeltsEssayRead: {
+            /** @description Reads that finish before this one starts. */
+            ahead: number;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Why a failed read failed: `ielts_nothing_read`, `ielts_not_writing`, `unsupported_file`, `file_unavailable`, `provider_failed`, `provider_not_configured`, `reader_error`, `reader_interrupted`. */
+            error: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {unknown} */
+            purpose: "essay" | "question";
+            /** @enum {unknown} */
+            status: "queued" | "reading" | "done" | "failed";
+            /** @description Once done: the writing as read, paragraphs kept, `[?]` for each word that could not be read. Shown to the student to confirm or correct before a check. */
+            text: string | null;
+            unreadable: number;
+            words: number;
+        };
+        IeltsItem: {
+            /** @description `6`, or a range `5.5–6.5`. */
+            band: string;
+            has_key: boolean;
+            has_picture: boolean;
+            /** @enum {unknown} */
+            kind: "reading_set" | "writing_t2" | "writing_t1_chart" | "writing_t1_letter" | "speaking_topic" | "cue_card" | "vocab_list";
+            label: string;
+            /** @enum {unknown} */
+            module: "academic" | "general" | "both";
+            /** @description Only on `/ielts/library/{slug}`: the question as a check is quoted from it (a chart's data written out). */
+            question?: string | null;
+            /** @enum {unknown} */
+            skill: "reading" | "writing" | "speaking" | "vocabulary";
+            slug: string;
+            /**
+             * @description The writing task an essay on this item is checked as; null for other kinds.
+             * @enum {unknown}
+             */
+            task: "task2" | "task1_academic" | "task1_general" | null;
+            title: string;
+            topic: string;
+        };
+        IeltsProfile: {
+            /** @enum {unknown} */
+            exam_window: "month" | "quarter" | "later" | "unbooked" | null;
+            /**
+             * @description Null: the account's own language.
+             * @enum {unknown}
+             */
+            feedback_language: "en" | "uz" | "ru" | null;
+            /** @enum {unknown} */
+            module: "academic" | "general" | null;
+            onboarded: boolean;
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            target_band: string | null;
         };
         Job: {
             artifacts: components["schemas"]["Artifact"][];
@@ -7028,10 +7358,10 @@ export interface operations {
                     /** Format: password */
                     password?: string;
                     /**
-                     * @description `cv_source` for a file a CV is made from (an old CV or a LinkedIn profile): a Word file with links in it (an email, a LinkedIn address) is then taken. Such a file is read for the CV and refused by every file tool. `ai_source` for a file an AI PDF or AI Slides of a category is made from (`attach` in `/studio/categories`): a PDF, a Word file (.docx, or an old .doc) or a text file (.txt), read for that draft and refused by every file tool; any other kind is `unsupported_file`.
+                     * @description `ielts_essay` for a photo, scan or file of an IELTS essay or question (JPG, PNG, WebP, PDF, .docx or .txt), read to text by `POST /ielts/essay-reads`; any other kind is `unsupported_file`. `cv_source` for a file a CV is made from (an old CV or a LinkedIn profile): a Word file with links in it (an email, a LinkedIn address) is then taken. Such a file is read for the CV and refused by every file tool. `ai_source` for a file an AI PDF or AI Slides of a category is made from (`attach` in `/studio/categories`): a PDF, a Word file (.docx, or an old .doc) or a text file (.txt), read for that draft and refused by every file tool; any other kind is `unsupported_file`.
                      * @enum {string}
                      */
-                    purpose?: "" | "cv_source" | "ai_source";
+                    purpose?: "" | "cv_source" | "ai_source" | "ielts_essay";
                 };
             };
         };
@@ -8700,6 +9030,934 @@ export interface operations {
                         api_version: string;
                         service: string;
                         status: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listIeltsAttempts: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attempts: components["schemas"]["IeltsAttempt"][];
+                        more: boolean;
+                        page: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIeltsHistory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIeltsAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsAttempt"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIeltsAttempt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIeltsConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        exam_windows?: ("month" | "quarter" | "later" | "unbooked")[];
+                        feedback_languages?: ("en" | "uz" | "ru")[];
+                        limits?: {
+                            essay_max_words: number;
+                            essay_min_words: number;
+                            read_files: number;
+                            read_pages: number;
+                            reads_per_day: number;
+                        };
+                        profile?: components["schemas"]["IeltsProfile"];
+                        skills?: Record<string, never>;
+                        targets?: ("4.0" | "4.5" | "5.0" | "5.5" | "6.0" | "6.5" | "7.0" | "7.5" | "8.0" | "8.5" | "9.0")[];
+                        tasks?: {
+                            /** @enum {unknown} */
+                            id: "task2" | "task1_academic" | "task1_general";
+                            label: string;
+                            min_words: number;
+                            minutes: number;
+                            modules: string[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createIeltsEssayRead: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Files uploaded with `purpose` `ielts_essay`: photos and scans together (up to 4 pages), or one Word or text file. */
+                    input_ids: string[];
+                    /**
+                     * @default essay
+                     * @enum {unknown}
+                     */
+                    purpose?: "essay" | "question";
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsEssayRead"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIeltsEssayRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsEssayRead"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listIeltsLibrary: {
+        parameters: {
+            query?: {
+                skill?: "reading" | "writing" | "speaking" | "vocabulary";
+                kind?: "reading_set" | "writing_t2" | "writing_t1_chart" | "writing_t1_letter" | "speaking_topic" | "cue_card" | "vocab_list";
+                /** @description Items for this module and for both. */
+                module?: "academic" | "general";
+                topic?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["IeltsItem"][];
+                        more: boolean;
+                        page: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIeltsItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsItem"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadIeltsItem: {
+        parameters: {
+            query?: {
+                /** @description A link from `POST /ielts/library/{slug}/{part}/link`, in place of the session. */
+                link?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                part: "sheet" | "key" | "picture";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A PDF (attachment) or a PNG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/png": string;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createIeltsItemLink: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                slug: string;
+                part: "sheet" | "key" | "picture";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Seconds the link works for. */
+                        expires_in: number;
+                        name: string;
+                        /** @description `/api/v1/ielts/library/{slug}/{part}?link=…`, which needs no session. */
+                        url: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIeltsProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsProfile"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateIeltsProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {unknown} */
+                    exam_window?: "month" | "quarter" | "later" | "unbooked" | "" | null;
+                    /** @enum {unknown} */
+                    feedback_language?: "en" | "uz" | "ru" | "" | null;
+                    /** @enum {unknown} */
+                    module?: "academic" | "general" | "" | null;
+                    onboarded?: boolean;
+                    target_band?: string | number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsProfile"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    randomIeltsQuestion: {
+        parameters: {
+            query?: {
+                task?: "task2" | "task1_academic" | "task1_general";
+                /** @description Slugs just shown, comma-separated (20 at most): another question is given while there is one. */
+                exclude?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsItem"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quoteIeltsWritingCheck: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The essay as typed, or as read and corrected by the student. Wins over `read_id`. */
+                    essay_text?: string;
+                    /** @enum {unknown} */
+                    feedback_language?: "en" | "uz" | "ru";
+                    /** @description A published library item of this task's kind: its question is used. */
+                    item_slug?: string;
+                    /**
+                     * Format: uuid
+                     * @description A done check of the same task this one rewrites: the report says what changed.
+                     */
+                    previous_attempt_id?: string;
+                    /**
+                     * Format: uuid
+                     * @description A done read with `purpose` `question`.
+                     */
+                    question_read_id?: string;
+                    /** @description The question, typed. Used when no `item_slug` or `question_read_id` is given. */
+                    question_text?: string;
+                    /**
+                     * Format: uuid
+                     * @description A done read with `purpose` `essay`, used as read.
+                     */
+                    read_id?: string;
+                    /** @description Defaults to the profile's. */
+                    target_band?: string | number | null;
+                    /** @enum {unknown} */
+                    task: "task2" | "task1_academic" | "task1_general";
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"] & {
+                        /** Format: uuid */
+                        attempt_id: string;
+                        min_words: number;
+                        warnings: "under_length"[];
+                        words: number;
                     };
                 };
             };
