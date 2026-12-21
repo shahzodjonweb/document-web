@@ -2,8 +2,8 @@
 /**
  * Every /app/ielts… address: whether IELTS is shown to this account (GET /ielts/config)
  * is read once here, so no screen of it asks the rest of the API before that is known.
- * /app/ielts is the hub, /writing the essay check, /writing/<id> one check's result and
- * /library/<skill> the practice library.
+ * /app/ielts is the hub, /writing the essay check, /writing/<id> one check's result,
+ * /mock the mock exams, /mock/<id> one mock, and /library/<skill> the practice library.
  */
 import type { IeltsSkill } from '../../composables/useIelts'
 
@@ -13,6 +13,8 @@ const ielts = useIelts()
 const rest = computed(() => props.view.slice('/app/ielts'.length))
 const UUID = /^\/writing\/([0-9a-f-]{36})$/
 const SKILL = /^\/library\/(reading|writing|speaking|vocabulary)$/
+const MOCK = /^\/mock\/([0-9a-f-]{36})$/
+const mockId = computed(() => rest.value.match(MOCK)?.[1] || '')
 const attemptId = computed(() => rest.value.match(UUID)?.[1] || '')
 const skill = computed(() => (rest.value.match(SKILL)?.[1] || '') as IeltsSkill | '')
 onMounted(() => ielts.load())
@@ -35,6 +37,8 @@ onMounted(() => ielts.load())
   <IeltsWriting v-else-if="rest === '/writing'" />
   <IeltsResult v-else-if="attemptId" :key="attemptId" :attempt-id="attemptId" />
   <IeltsLibrary v-else-if="skill" :key="skill" :skill="skill" />
+  <IeltsMockHome v-else-if="rest === '/mock'" />
+  <IeltsMock v-else-if="mockId" :key="mockId" :mock-id="mockId" />
   <div v-else class="empty-state panel ielts-closed">
     <p>{{ t('ieltsNotFound') }}</p>
     <NuxtLink :to="path('/app/ielts')" class="button secondary small">{{ t('ieltsMenu') }}</NuxtLink>

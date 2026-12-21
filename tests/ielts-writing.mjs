@@ -296,7 +296,7 @@ function fakeTelegram() {
 }
 
 async function open(api, { width = 1440, telegram = false, scheme = 'light' } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 900 }, reducedMotion: 'reduce', colorScheme: scheme })
+  const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 900 }, reducedMotion: 'reduce', colorScheme: scheme, acceptDownloads: true })
   if (telegram) await context.addInitScript(fakeTelegram)
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
@@ -441,8 +441,11 @@ try {
     await page.getByTestId('ielts-skill-writing').click()
     await page.getByTestId('ielts-item-t2-transport-01').waitFor()
     assert.deepEqual(api.state.library.at(-1), { skill: 'writing', page: '1', module: 'academic' })
-    assert.equal(await page.getByTestId('ielts-item-t2-transport-01').locator('a[download]').first().getAttribute('href'), '/api/v1/ielts/library/t2-transport-01/sheet')
-    assert.equal(await page.getByTestId('ielts-item-t2-cities-02').locator('a[download]').count(), 1, 'no answer key without one')
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('ielts-get-t2-transport-01-sheet').click()])
+    assert.equal(new URL(download.url()).pathname, '/api/v1/ielts/library/t2-transport-01/sheet', 'counted through its link, then downloaded')
+    assert.deepEqual(api.state.links, ['t2-transport-01/sheet'])
+    assert.equal(await page.getByTestId('ielts-get-t2-transport-01-key').count(), 1)
+    assert.equal(await page.getByTestId('ielts-get-t2-cities-02-key').count(), 0, 'no answer key without one')
     await axe(page, '[data-testid="ielts-library"]', 'library')
     await page.getByTestId('ielts-check-t2-transport-01').click()
     await page.getByTestId('ielts-essay-step').waitFor()
@@ -451,7 +454,7 @@ try {
     await page.getByTestId('ielts-forget').click()
     await page.getByText('Your IELTS history is deleted.').waitFor()
     assert.deepEqual(api.state.deletes, ['all'])
-    checks.push('Hub bands and gap to target; library by module with PDF and key links; check on an item; history deleted after a confirm')
+    checks.push('Hub bands and gap to target; library by module, each PDF counted through its link; check on an item; history deleted after a confirm')
     await context.close()
   }
 

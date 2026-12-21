@@ -10,6 +10,11 @@ export type IeltsProfile = components['schemas']['IeltsProfile']
 export type IeltsItem = components['schemas']['IeltsItem']
 export type IeltsAttempt = components['schemas']['IeltsAttempt']
 export type IeltsRead = components['schemas']['IeltsEssayRead']
+export type IeltsMock = components['schemas']['IeltsMock']
+export type IeltsMockSummary = components['schemas']['IeltsMockSummary']
+export type IeltsMockPassage = NonNullable<IeltsMock['reading']>['passages'][number]
+export type IeltsMockGroup = IeltsMockPassage['groups'][number]
+export type IeltsMockTask = NonNullable<IeltsMock['writing']>['tasks'][number]
 export type IeltsTask = 'task2' | 'task1_academic' | 'task1_general'
 export type IeltsSkill = 'reading' | 'writing' | 'speaking' | 'vocabulary'
 
@@ -162,6 +167,62 @@ export function ieltsProgress(
 export function ieltsBand(value: number | string | null | undefined): string {
   if (value == null || value === '') return '–'
   return Number(value).toFixed(1)
+}
+
+export interface IeltsChoice {
+  value: string
+  label: string
+}
+const FLAGS: Record<string, string[]> = {
+  tfng: ['TRUE', 'FALSE', 'NOT GIVEN'],
+  ynng: ['YES', 'NO', 'NOT GIVEN'],
+}
+
+/**
+ * How a mock's question is answered: `choice` from a few buttons (TRUE/FALSE/NOT GIVEN,
+ * a multiple-choice letter), `select` from a list (a heading, a paragraph letter, a word
+ * from the summary's box), or `text`, written words held to the group's word limit.
+ */
+export function ieltsAnswerKind(
+  group: Pick<IeltsMockGroup, 'type' | 'options'>,
+  question: { options?: { label: string; text: string }[] },
+  paragraphs: { label: string }[],
+): { kind: 'choice' | 'select' | 'text'; choices: IeltsChoice[] } {
+  if (FLAGS[group.type])
+    return { kind: 'choice', choices: FLAGS[group.type]!.map((value) => ({ value, label: value })) }
+  if (group.type === 'mcq')
+    return {
+      kind: 'choice',
+      choices: (question.options || []).map((option) => ({
+        value: option.label,
+        label: `${option.label}  ${option.text}`,
+      })),
+    }
+  if (group.type === 'matching_information')
+    return {
+      kind: 'select',
+      choices: paragraphs.filter((row) => row.label).map((row) => ({ value: row.label, label: row.label })),
+    }
+  if (group.options?.length)
+    return {
+      kind: 'select',
+      choices: group.options.map((option) => ({
+        value: option.label,
+        label: `${option.label}  ${option.text}`,
+      })),
+    }
+  return { kind: 'text', choices: [] }
+}
+
+/** A group's instructions without a first line that only repeats "Questions 1–5": its heading says so already. */
+export function ieltsInstructions(text: string): string {
+  return text.replace(/^\s*Questions?\s+\d+\s*[–—-]\s*\d+\.?\s*(\n|$)/i, '').trim()
+}
+
+/** Seconds left to a deadline, by the server's clock: `skew` is the server's time minus this device's, in ms. */
+export function ieltsLeft(deadline: string | null | undefined, skew: number, at = Date.now()): number {
+  if (!deadline) return 0
+  return Math.max(0, Math.round((Date.parse(deadline) - (at + skew)) / 1000))
 }
 
 /** The server's own message for a refusal, else the generic one. */
