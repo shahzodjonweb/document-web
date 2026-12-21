@@ -2,10 +2,11 @@
 /**
  * /app/ielts/library/<skill>: the practice library's items of one skill, newest first,
  * the student's module first narrowed to (Academic or General, with the items for both).
- * Each item's PDF and answer key download in a browser; in the Mini App Telegram saves
- * them itself from a short-lived link (POST /ielts/library/{slug}/{part}/link), as a
- * download link does nothing in a phone's web view. A writing question opens the essay
- * check on it.
+ * Each PDF taken is one of the week's file tasks (once a week for each file), counted when
+ * its short-lived link is made (POST /ielts/library/{slug}/{part}/link), so a used-up week
+ * is said here rather than downloaded as an error. The browser then follows the link; in
+ * the Mini App Telegram saves the file itself, as a download link does nothing in a
+ * phone's web view. A writing question opens the essay check on it.
  */
 import { ieltsError, type IeltsItem, type IeltsSkill } from '../../composables/useIelts'
 
@@ -59,10 +60,18 @@ async function save(item: IeltsItem, part: 'sheet' | 'key') {
         body: {},
       },
     )
-    if (await telegram.downloadFile(new URL(link.url, location.origin).href, link.name)) {
+    const url = new URL(link.url, location.origin).href
+    if (!inTelegram.value) {
+      const anchor = Object.assign(document.createElement('a'), { href: url, download: link.name })
+      document.body.append(anchor)
+      anchor.click()
+      anchor.remove()
+      saved.value = [...saved.value, id]
+    } else if (await telegram.downloadFile(url, link.name)) {
       saved.value = [...saved.value, id]
       telegram.haptic('success')
     }
+    ws.loadAccount().catch(() => {})
   } catch (e) {
     error.value = ieltsError(e, t('genericError'))
   } finally {
@@ -84,6 +93,7 @@ const label = (item: IeltsItem) =>
         <p>{{ t('ieltsLibraryLead') }}</p>
       </div>
     </div>
+    <WeeklyLine kind="file" />
     <ErrorBanner v-if="error" :message="error" />
     <p v-if="!loading && !items.length && !error" class="panel ielts-empty">{{ t('ieltsListEmpty') }}</p>
     <ul class="ielts-items">
@@ -103,10 +113,10 @@ const label = (item: IeltsItem) =>
             :key="part"
           >
             <button
-              v-if="inTelegram"
               class="button secondary small"
               type="button"
               :disabled="!!saving"
+              :data-testid="`ielts-get-${item.slug}-${part}`"
               @click="save(item, part)"
             >
               <AppIcon
@@ -121,11 +131,6 @@ const label = (item: IeltsItem) =>
                 :size="16"
               />{{ t(part === 'sheet' ? 'ieltsGetPdf' : 'ieltsGetKey') }}
             </button>
-            <a v-else class="button secondary small" :href="fileUrl(item, part)" download
-              ><AppIcon name="download" :size="16" />{{
-                t(part === 'sheet' ? 'ieltsGetPdf' : 'ieltsGetKey')
-              }}</a
-            >
           </template>
           <NuxtLink
             v-if="item.task"

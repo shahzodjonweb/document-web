@@ -1288,7 +1288,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Published practice items, newest first, 20 a page. Free for every plan. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        /** @description Published practice items, newest first, 20 a page. Listing them counts nothing; each PDF taken is one of the week's file tasks. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
         get: operations["listIeltsLibrary"];
         put?: never;
         post?: never;
@@ -1322,7 +1322,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task's chart as PNG (when `has_picture`). Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        /** @description `sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task's chart as PNG (when `has_picture`). With the session, a PDF is one of the week's file tasks, once a week for each file (`weekly_file_limit`, 429, when none are left); with a `link`, it was counted when the link was made. A picture counts nothing. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
         get: operations["downloadIeltsItem"];
         put?: never;
         post?: never;
@@ -1341,8 +1341,163 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A link for Telegram to fetch an item's file itself (the Mini App's WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        /** @description Counts the PDF as one of the week's file tasks, once a week for each file (`weekly_file_limit`, 429, when none are left); the link's own fetch counts nothing more. A link for Telegram to fetch an item's file itself (the Mini App's WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
         post: operations["createIeltsItemLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The student's mocks, newest first, and whether a whole mock can be made for each module. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["listIeltsMocks"];
+        put?: never;
+        /** @description Starts a mock (201), which takes one of the week's AI documents now; with one being taken, returns that one (200) and takes nothing. `module` defaults to the profile's. Refused with `ielts_module_required`, `ielts_mock_unavailable` (409, the bank cannot make one), `weekly_ai_limit` (429) or `channels_required`. Send `X-Client-Channel: mini_app` from inside Telegram so the result also comes to the chat. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["startIeltsMock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One mock as time has left it: a section past its deadline is closed, and a mock whose time is up is handed to marking. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        get: operations["getIeltsMock"];
+        put?: never;
+        post?: never;
+        /** @description Refused with `ielts_mock_busy` (409) while it is taken or marked. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        delete: operations["deleteIeltsMock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Marks a `failed` mock once more: one of the week's AI documents again. Refused with `ielts_mock_closed` (409) for any other mock, or `weekly_ai_limit`. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["markIeltsMockAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/reading/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Saves answers as they change. Refused with `ielts_mock_closed` (409) after the deadline and its two minutes; what was saved before stands. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        put: operations["saveIeltsMockReading"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/reading/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Opens Reading and starts its clock (opening it again changes nothing). Refused with `ielts_mock_closed` (409) when it cannot be opened: it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["startIeltsMockReading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/reading/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Saves these answers and hands the section in: Writing can then be opened. Refused with `ielts_mock_closed` (409) when it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["submitIeltsMockReading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/writing/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Saves answers as they change. Refused with `ielts_mock_closed` (409) after the deadline and its two minutes; what was saved before stands. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        put: operations["saveIeltsMockWriting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/writing/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Opens Writing and starts its clock (opening it again changes nothing). Refused with `ielts_mock_closed` (409) when it cannot be opened: Reading is not handed in yet, or it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["startIeltsMockWriting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ielts/mocks/{id}/writing/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Saves these answers and hands the section in: the mock is marked; its job's file is the result PDF, and `result` is filled once done. Refused with `ielts_mock_closed` (409) when it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`. */
+        post: operations["submitIeltsMockWriting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2708,6 +2863,237 @@ export interface components {
             task: "task2" | "task1_academic" | "task1_general" | null;
             title: string;
             topic: string;
+        };
+        IeltsMock: {
+            /** Format: date-time */
+            created_at: string;
+            error: string | null;
+            /**
+             * Format: date-time
+             * @description The mock is marked with what was saved once its day ends.
+             */
+            expires_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The marking job: its file is the result PDF.
+             */
+            job_id: string | null;
+            /** @enum {unknown} */
+            module: "academic" | "general";
+            /**
+             * Format: date-time
+             * @description The server's time: count the clock down from it, not from the device's.
+             */
+            now: string;
+            /** @description Questions in the Reading paper (39–42; the band is read at 40). */
+            questions: number;
+            /** @description While Reading is open: the paper, never its answers. */
+            reading: {
+                /** @description Saved answers by question number. */
+                answers: Record<string, never>;
+                passages: {
+                    groups: {
+                        first: number;
+                        instructions: string;
+                        last: number;
+                        /** @description A headings group's list of headings (i, ii, …); empty otherwise. */
+                        options: {
+                            label: string;
+                            text: string;
+                        }[];
+                        questions: {
+                            /** @description Numbered on through the paper. */
+                            number: number;
+                            /** @description A multiple-choice question's options (A–D); empty otherwise. */
+                            options: {
+                                label: string;
+                                text: string;
+                            }[];
+                            text: string;
+                        }[];
+                        /** @enum {unknown} */
+                        type: "tfng" | "ynng" | "headings" | "mcq" | "sentence_completion" | "summary_completion" | "matching_information" | "short_answer";
+                        /** @description Most words a written answer may have; 0 for answers picked from options. */
+                        word_limit: number;
+                    }[];
+                    paragraphs: {
+                        label: string;
+                        text: string;
+                    }[];
+                    part: number;
+                    title: string;
+                }[];
+            } | null;
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            reading_band: string | null;
+            /** @description Once done. */
+            result: {
+                /** @description Null when Reading was not taken. */
+                reading?: {
+                    band: string;
+                    by_type: {
+                        right: number;
+                        total: number;
+                        /** @enum {unknown} */
+                        type: "tfng" | "ynng" | "headings" | "mcq" | "sentence_completion" | "summary_completion" | "matching_information" | "short_answer";
+                    }[];
+                    raw: number;
+                    review: {
+                        explanation: string;
+                        given: string;
+                        /** @description The answer, then other forms accepted in brackets. */
+                        key: string;
+                        number: number;
+                        passage: number;
+                        right: boolean;
+                        text: string;
+                        /** @enum {unknown} */
+                        type: "tfng" | "ynng" | "headings" | "mcq" | "sentence_completion" | "summary_completion" | "matching_information" | "short_answer";
+                    }[];
+                    total: number;
+                } | null;
+                /** @description Null when Writing was not taken. */
+                writing?: {
+                    /** @description (Task 1 + 2 × Task 2) / 3, rounded to the half band. */
+                    band: string;
+                    tasks: {
+                        essay: string;
+                        /** @description As an essay check gives it; null when too short to mark. */
+                        feedback: {
+                            criteria: {
+                                band: number;
+                                issues: {
+                                    correction: string;
+                                    end: number;
+                                    explanation: string;
+                                    /** @description The note's number in the marked essay. */
+                                    n: number;
+                                    quote: string;
+                                    start: number;
+                                }[];
+                                /** @enum {unknown} */
+                                key: "task" | "coherence" | "lexical" | "grammar";
+                                /** @enum {unknown} */
+                                name: "task_response" | "task_achievement" | "coherence" | "lexical" | "grammar";
+                                reasons: string[];
+                            }[];
+                            fix_first: string[];
+                            flags: {
+                                memorised: boolean;
+                                not_english: boolean;
+                                off_topic: boolean;
+                            };
+                            /** @enum {unknown} */
+                            language: "en" | "uz" | "ru";
+                            progress: string[];
+                            rewrite: string[];
+                            summary: string;
+                            /** @description Bands the task criterion lost for being under the task's words. */
+                            under_length: number;
+                            vocabulary: {
+                                better: string;
+                                example: string;
+                                used: string;
+                            }[];
+                        } | null;
+                        /** @enum {unknown} */
+                        key: "task1" | "task2";
+                        label: string;
+                        /** @description `0.0` when nothing was written, `1.0` under 50 words. */
+                        overall: string;
+                        question: string;
+                        /** @description Whole bands by criterion, empty when too short to mark. */
+                        scores: Record<string, never>;
+                        /** @enum {unknown} */
+                        task: "task2" | "task1_academic" | "task1_general";
+                        words: number;
+                    }[];
+                } | null;
+            } | null;
+            sections: {
+                reading: {
+                    /**
+                     * Format: date-time
+                     * @description Answers are taken until two minutes after it.
+                     */
+                    deadline: string | null;
+                    /** Format: date-time */
+                    done_at: string | null;
+                    minutes: number;
+                    /** Format: date-time */
+                    started_at: string | null;
+                    /**
+                     * @description `ready`: it can be opened now (its clock starts then); `waiting`: Reading comes first; `open`: its clock is running; `done`: handed in or out of time; `not_taken`: never opened before the mock ended.
+                     * @enum {unknown}
+                     */
+                    state: "waiting" | "ready" | "open" | "done" | "not_taken";
+                };
+                writing: {
+                    /**
+                     * Format: date-time
+                     * @description Answers are taken until two minutes after it.
+                     */
+                    deadline: string | null;
+                    /** Format: date-time */
+                    done_at: string | null;
+                    minutes: number;
+                    /** Format: date-time */
+                    started_at: string | null;
+                    /**
+                     * @description `ready`: it can be opened now (its clock starts then); `waiting`: Reading comes first; `open`: its clock is running; `done`: handed in or out of time; `not_taken`: never opened before the mock ended.
+                     * @enum {unknown}
+                     */
+                    state: "waiting" | "ready" | "open" | "done" | "not_taken";
+                };
+            };
+            /** @enum {unknown} */
+            status: "reading" | "writing" | "scoring" | "done" | "failed";
+            /** @description While Writing is open. */
+            writing: {
+                /** @description Saved essays: `task1`, `task2`. */
+                answers: Record<string, never>;
+                tasks: {
+                    has_picture: boolean;
+                    /** @description The bank item: its chart is `GET /ielts/library/{slug}/picture` when `has_picture`. */
+                    item_slug: string;
+                    /** @enum {unknown} */
+                    key: "task1" | "task2";
+                    label: string;
+                    min_words: number;
+                    /** @description The time the test suggests for this task; the paper's clock covers both. */
+                    minutes: number;
+                    question: string;
+                    /** @enum {unknown} */
+                    task: "task2" | "task1_academic" | "task1_general";
+                }[];
+            } | null;
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            writing_band: string | null;
+        };
+        IeltsMockSummary: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The marking job: its file is the result PDF.
+             */
+            job_id: string | null;
+            /** @enum {unknown} */
+            module: "academic" | "general";
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            reading_band: string | null;
+            /** @enum {unknown} */
+            status: "reading" | "writing" | "scoring" | "done" | "failed";
+            /** @description A band as students write it: `6.0`, `6.5`. */
+            writing_band: string | null;
         };
         IeltsProfile: {
             /** @enum {unknown} */
@@ -9694,6 +10080,705 @@ export interface operations {
                         /** @description `/api/v1/ielts/library/{slug}/{part}?link=…`, which needs no session. */
                         url: string;
                     };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listIeltsMocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mocks: components["schemas"]["IeltsMockSummary"][];
+                        /** @description The mock being taken. */
+                        open: components["schemas"]["IeltsMockSummary"] | null;
+                        ready: {
+                            academic: boolean;
+                            general: boolean;
+                        };
+                        sections: {
+                            /** @enum {unknown} */
+                            id: "reading" | "writing";
+                            minutes: number;
+                        }[];
+                        /** @description This week's AI documents: a mock takes one when it starts. */
+                        week: {
+                            limit: number | null;
+                            remaining: number | null;
+                            used: number;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startIeltsMock: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {unknown} */
+                    module?: "academic" | "general" | "";
+                };
+            };
+        };
+        responses: {
+            /** @description The mock already being taken */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIeltsMock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIeltsMock: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markIeltsMockAgain: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveIeltsMockReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Answers by question number (as a string); merged over those saved. */
+                    answers: {
+                        [key: string]: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        deadline: string | null;
+                        /** Format: date-time */
+                        saved_at: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startIeltsMockReading: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitIeltsMockReading: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Answers by question number (as a string); merged over those saved. */
+                    answers?: {
+                        [key: string]: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveIeltsMockWriting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers: {
+                        task1?: string | null;
+                        task2?: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        deadline: string | null;
+                        /** Format: date-time */
+                        saved_at: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startIeltsMockWriting: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: components["schemas"]["Error"];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission or CSRF validation failed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description State conflict or quota unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitIeltsMockWriting: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers?: {
+                        task1?: string | null;
+                        task2?: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IeltsMock"];
                 };
             };
             /** @description Invalid request */

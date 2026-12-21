@@ -2,7 +2,7 @@
 /**
  * /app/ielts: the IELTS section's hub, as the bot's (telegram/ielts.py). Three questions
  * the first time (module, target band, exam), then the way to an essay check, the
- * practice library by skill, and the student's bands. Drawn by IeltsSection once
+ * mock exam, the practice library by skill, and the student's bands. Drawn by IeltsSection once
  * GET /ielts/config says `available`; the menus show no way here otherwise.
  */
 import {
@@ -204,6 +204,13 @@ const STATUS_ICON: Record<string, string> = { scoring: 'loader', quoted: 'clock'
           ><span class="tg-cell-text"
             ><strong>{{ t('ieltsWrite') }}</strong
             ><small>{{ t('ieltsWriteHint') }}</small></span
+          ><AppIcon class="tg-cell-chevron" name="chevron" :size="16"
+        /></NuxtLink>
+        <NuxtLink :to="path('/app/ielts/mock')" class="tg-cell" data-testid="ielts-mock"
+          ><span class="tg-cell-icon" data-tone="ielts-mock"><AppIcon name="clock" :size="19" /></span
+          ><span class="tg-cell-text"
+            ><strong>{{ t('ieltsMock') }}</strong
+            ><small>{{ t('ieltsMockHint') }}</small></span
           ><AppIcon class="tg-cell-chevron" name="chevron" :size="16"
         /></NuxtLink>
       </nav>
