@@ -56,9 +56,15 @@ export const IELTS_SHORT: Record<string, string> = {
   grammar: 'GRA',
 }
 
-/** Words as the server counts them closely enough for a live counter: runs of letters, digits and apostrophes. */
+/**
+ * Words as the server counts them (document-platform apps/ielts/validate.py ESSAY_WORD): "e.g." and
+ * "3.4" are one, "ended.Next" is two, a hyphen or an apostrophe of any kind joins, and the [?] left
+ * for a word a photo's reader could not read is a word.
+ */
+const WORD =
+  /\[\?\]|(?:\p{L}\.){2,}(?:\p{L}(?![\p{L}\p{N}]))?|(?:\p{N}(?:[.,](?=\p{N}))?|\p{L})+(?:['’‘ʻʼ`´\-‐‑](?:\p{N}(?:[.,](?=\p{N}))?|\p{L})+)*/gu
 export function ieltsWords(text: string): number {
-  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length
+  return (text.match(WORD) || []).length
 }
 
 /** A timer's seconds as 39:05. */
@@ -127,7 +133,7 @@ export interface IeltsProgressSummary {
   rows: IeltsProgressRow[]
   latest: number | null
   best: number | null
-  /** Bands still to go to the target from the best overall, null without a target or a check. */
+  /** Bands still to go to the target from the latest overall, null without a target or a check. */
   gap: number | null
 }
 
@@ -155,12 +161,9 @@ export function ieltsProgress(
   })
   const best = overalls.length ? Math.max(...overalls) : null
   const goal = target ? Number(target) : null
-  return {
-    rows,
-    latest: overalls.length ? overalls[0]! : null,
-    best,
-    gap: goal != null && best != null ? Math.max(0, goal - best) : null,
-  }
+  const latest = overalls.length ? overalls[0]! : null
+  // From the latest, as the bot says it: a good result long ago is not where the student stands now.
+  return { rows, latest, best, gap: goal != null && latest != null ? Math.max(0, goal - latest) : null }
 }
 
 /** A band as IELTS writes it: 6, 6.5 → "6.0", "6.5". */
@@ -225,6 +228,11 @@ export function ieltsLeft(deadline: string | null | undefined, skew: number, at 
   return Math.max(0, Math.round((Date.parse(deadline) - (at + skew)) / 1000))
 }
 
+/** A mock's or a check's address the server knows nothing of (deleted, or another account's). */
+export function ieltsGone(error: any): boolean {
+  return error?.statusCode === 404 || error?.data?.error?.code === 'not_found'
+}
+
 /** The server's own message for a refusal, else the generic one. */
 export function ieltsError(error: any, fallback: string): string {
   return error?.data?.error?.message || error?.data?.message || fallback
@@ -235,20 +243,27 @@ export function useIelts() {
   const ws = useWorkspace()
   const config = useState<IeltsConfig | null>('ielts-config', () => null)
   const loaded = useState('ielts-loaded', () => false)
+  // The config could not be read, which says nothing of whether IELTS is shown: asked again on the next load().
+  const failed = useState('ielts-failed', () => false)
   async function load(force = false) {
     if (!ws.user.value) {
       config.value = null
+      failed.value = false
       loaded.value = true
       return
     }
     if (loaded.value && !force) return
+    // Just signed in: "not open for your account" was never this account's answer.
+    if (!config.value) loaded.value = false
+    failed.value = false
     loading ??= (async () => {
       try {
         config.value = await ws.api<IeltsConfig>('/ielts/config')
+        loaded.value = true
       } catch {
         config.value = null
+        failed.value = true
       } finally {
-        loaded.value = true
         loading = null
       }
     })()
@@ -267,5 +282,5 @@ export function useIelts() {
     return (config.value?.tasks || []).filter((task) => !module || task.modules.includes(module))
   })
   const task = (id: string) => (config.value?.tasks || []).find((spec) => spec.id === id)
-  return { config, loaded, load, available, profile, saveProfile, tasks, task }
+  return { config, loaded, failed, load, available, profile, saveProfile, tasks, task }
 }

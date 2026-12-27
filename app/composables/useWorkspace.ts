@@ -83,7 +83,8 @@ export function useWorkspace() {
       })) as T
     } catch (error: any) {
       const refused = error?.data?.error
-      if (refused?.code === 'channels_required') channelGate.value = { channels: refused.message_params?.channels || [] }
+      if (refused?.code === 'channels_required')
+        channelGate.value = { channels: refused.message_params?.channels || [] }
       if (LIMIT_CODES.includes(refused?.code) && refused.message) limitMessage.value = refused.message
       throw error
     }
@@ -164,7 +165,12 @@ export function useWorkspace() {
     jobs.value = []
     activeUploads.value = []
     quote.value = null
-    if (import.meta.client) sessionStorage.removeItem('docmaster-draft')
+    if (import.meta.client) {
+      sessionStorage.removeItem('docmaster-draft')
+      // An essay or a mock's answers being written: the next account in this tab must not find them.
+      for (const key of Object.keys(sessionStorage))
+        if (key.startsWith('docmaster-ielts-')) sessionStorage.removeItem(key)
+    }
   }
   function persistDraft() {
     if (import.meta.client)

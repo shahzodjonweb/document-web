@@ -12,6 +12,7 @@ import {
   ieltsError,
   ieltsProgress,
   type IeltsAttempt,
+  type IeltsMockSummary,
   type IeltsProfile,
 } from '../../composables/useIelts'
 
@@ -21,6 +22,7 @@ const ielts = useIelts()
 const telegram = useTelegramApp()
 
 const attempts = ref<IeltsAttempt[]>([])
+const mocks = ref(0)
 const historyLoaded = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -66,8 +68,13 @@ const recent = computed(() => attempts.value.slice(0, 5))
 
 async function loadHistory() {
   try {
-    const page = await ws.api<{ attempts: IeltsAttempt[] }>('/ielts/attempts')
+    const [page, taken] = await Promise.all([
+      ws.api<{ attempts: IeltsAttempt[] }>('/ielts/attempts'),
+      ws.api<{ mocks: IeltsMockSummary[] }>('/ielts/mocks'),
+    ])
     attempts.value = page.attempts
+    // Finished mocks are deleted with the history, so a student with no checks is offered it for them.
+    mocks.value = taken.mocks.filter((row) => row.status === 'done' || row.status === 'failed').length
   } catch (e) {
     error.value = ieltsError(e, t('ieltsLoadError'))
   } finally {
@@ -113,6 +120,7 @@ async function forget() {
   try {
     await ws.api('/ielts/attempts', { method: 'DELETE' })
     attempts.value = []
+    mocks.value = 0
     notice.value = t('ieltsForgotten')
     telegram.haptic('success')
   } catch (e) {
@@ -295,16 +303,17 @@ const STATUS_ICON: Record<string, string> = { scoring: 'loader', quoted: 'clock'
               }}</span></NuxtLink
             >
           </nav>
-          <button
-            class="button quiet small ielts-forget"
-            type="button"
-            :disabled="forgetting"
-            data-testid="ielts-forget"
-            @click="forget"
-          >
-            <AppIcon name="trash" :size="16" />{{ t('ieltsForget') }}
-          </button>
         </template>
+        <button
+          v-if="historyLoaded && (attempts.length || mocks)"
+          class="button quiet small ielts-forget"
+          type="button"
+          :disabled="forgetting"
+          data-testid="ielts-forget"
+          @click="forget"
+        >
+          <AppIcon name="trash" :size="16" />{{ t('ieltsForget') }}
+        </button>
       </section>
     </template>
   </div>
