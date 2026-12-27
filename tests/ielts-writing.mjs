@@ -95,6 +95,7 @@ function server({ available = true, onboarded = false, locale = 'en' } = {}) {
     profile: { module: onboarded ? 'academic' : null, target_band: onboarded ? '7.0' : null, exam_window: null, feedback_language: null, onboarded },
     attempts: new Map(), jobs: new Map(), reads: new Map(), quotes: [], submits: [], profiles: [], uploads: [], readPosts: [],
     random: [], library: [], links: [], deletes: [], polls: new Map(), calls: [], slowReads: false,
+    keys: new Map(), offline: false, lost: false,
   }
   let n = 0
   const id = (prefix) => `00000000-0000-4000-${prefix}-${String(++n).padStart(12, '0')}`
@@ -107,6 +108,8 @@ function server({ available = true, onboarded = false, locale = 'en' } = {}) {
     const url = new URL(request.url())
     const endpoint = url.pathname.replace('/api/v1', '')
     const method = request.method()
+    // A connection lost before the request, or (state.lost) after the server has taken it.
+    if (state.offline) return route.abort('internetdisconnected')
     state.calls.push(`${method} ${endpoint}`)
     const json = (value, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(value) })
     if (endpoint === '/auth/session') return json({ user, development_login_enabled: false, csrf_token: 'fixture' })
@@ -138,6 +141,8 @@ function server({ available = true, onboarded = false, locale = 'en' } = {}) {
       if (body.onboarded) state.profile.onboarded = true
       return json(state.profile)
     }
+    if (endpoint === '/ielts/mocks' && method === 'GET')
+      return json({ mocks: state.mocks || [], open: null, ready: { academic: true, general: false } })
     if (endpoint === '/ielts/attempts' && method === 'GET')
       return json({ attempts: [...state.attempts.values()].reverse().filter((row) => row.status !== 'quoted').map(attemptRow), page: 1, more: false })
     if (endpoint === '/ielts/attempts' && method === 'DELETE') {
@@ -163,7 +168,7 @@ function server({ available = true, onboarded = false, locale = 'en' } = {}) {
           feedback: feedbackFor(row.essay), finished_at: '2026-12-18T10:01:00Z' })
         state.jobs.get(row.job_id).status = 'succeeded'
       }
-      return json(row.status === 'done' ? row : attemptRow(row))
+      return json(['done', 'failed'].includes(row.status) ? row : attemptRow(row))
     }
     if (endpoint === '/ielts/library' && method === 'GET') {
       state.library.push(Object.fromEntries(url.searchParams))
@@ -227,6 +232,8 @@ function server({ available = true, onboarded = false, locale = 'en' } = {}) {
       const body = request.postDataJSON()
       const key = request.headers()['idempotency-key']
       state.submits.push({ body, key })
+      // The same key again is the same job, as the server answers it.
+      if (state.keys.has(key)) return json(state.jobs.get(state.keys.get(key)), 201)
       const row = [...state.attempts.values()].at(-1)
       const fails = row.essay.includes('This check fails')
       const job = { id: id('8300'), feature_id: 'ielts.writing_check', status: fails ? 'failed' : 'running', origin_channel: body.deliver_to_chat ? 'mini_app' : 'web',
@@ -234,7 +241,12 @@ function server({ available = true, onboarded = false, locale = 'en' } = {}) {
         artifacts: [{ id: id('8400'), file_id: id('8500'), name: 'IELTS Writing Task 2 band 6.5.pdf', size_bytes: 90000, role: 'output',
           mime_type: 'application/pdf', state: 'ready', expires_at: '2026-12-19T10:00:00Z', download_url: '/api/v1/artifacts/x/download', preview_url: null }] }
       state.jobs.set(job.id, job)
+      state.keys.set(key, job.id)
       if (!fails) Object.assign(row, { status: 'scoring', job_id: job.id })
+      if (state.lost) {
+        state.lost = false
+        return route.abort('connectionreset')
+      }
       return json(job, 201)
     }
     const job = endpoint.match(/^\/jobs\/([\w-]+)$/)
@@ -511,6 +523,84 @@ try {
     assert.equal(api.state.uploads.length, 1, 'the pages are not uploaded again')
     assert.equal(api.state.readPosts.length, 1, 'no second read is started')
     checks.push('A read past three minutes says so; "Check again" follows the same read and fills the box, nothing is sent again')
+    await context.close()
+  }
+
+  // An essay not sent yet is never lost to another tap, a photo, a dropped connection or a reload.
+  {
+    const api = server({ onboarded: true })
+    const { context, page } = await open(api)
+    const asked = []
+    page.removeAllListeners('dialog')
+    page.on('dialog', (dialog) => (asked.push(dialog.message()), dialog.dismiss()))
+    await go(page, '/en/app/ielts/writing?item=t2-transport-01')
+    await page.getByTestId('ielts-essay').fill(SHORT)
+    // The same question again from the library, then another one (and "no" to the new start).
+    await go(page, '/en/app/ielts/writing?item=t2-transport-01')
+    await page.getByTestId('ielts-essay-step').waitFor()
+    assert.equal(await page.getByTestId('ielts-essay').inputValue(), SHORT)
+    assert.deepEqual(asked, [])
+    await go(page, '/en/app/ielts/writing?item=t2-cities-02')
+    await page.getByTestId('ielts-essay-step').waitFor()
+    assert.equal(await page.getByTestId('ielts-essay').inputValue(), SHORT)
+    assert.match(asked[0], /You have an unfinished essay/)
+    // A photo of the next page goes under what was typed.
+    await page.getByTestId('ielts-files').setInputFiles({ name: 'page-2.png', mimeType: 'image/png', buffer: PNG })
+    await page.getByText('The text read is added under yours.').waitFor()
+    assert.equal(await page.getByTestId('ielts-essay').inputValue(), `${SHORT}\n\n${LONG}`)
+    // Left while pages are being read: the same read is followed after a reload, through a moment offline too.
+    await page.getByTestId('ielts-essay').fill('')
+    api.state.slowReads = true
+    await page.getByTestId('ielts-files').setInputFiles({ name: 'page-1.png', mimeType: 'image/png', buffer: PNG })
+    await page.getByTestId('ielts-reading').waitFor()
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByTestId('ielts-reading').waitFor()
+    api.state.offline = true
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    Object.assign(api.state, { offline: false, slowReads: false })
+    await page.waitForFunction(() => document.querySelector('[data-testid="ielts-essay"]')?.value.length > 100)
+    assert.equal(await page.getByTestId('ielts-essay').inputValue(), LONG)
+    assert.equal(api.state.readPosts.length, 2, 'no third read is started')
+    // The answer to the check's start is lost: pressed again, it is the same quote and the same job.
+    api.state.lost = true
+    await page.getByTestId('ielts-check').click()
+    await page.locator('.error-banner').waitFor()
+    await page.getByTestId('ielts-check').click()
+    await page.getByTestId('ielts-band-card').waitFor()
+    assert.equal(api.state.quotes.length, 1)
+    assert.equal(api.state.jobs.size, 1)
+    checks.push('An unsent essay: kept on the same question, asked about before another, added to by a photo, its read followed after a reload; a lost answer never makes a second check')
+    await context.close()
+  }
+
+  // The result page over a dropped connection, a failed check opened on another device, and mocks alone.
+  {
+    const api = server({ onboarded: true })
+    const { context, page } = await open(api)
+    const done = { id: '00000000-0000-4000-8100-0000000000aa', status: 'failed', task: 'task2', label: 'Writing Task 2', words: 100, overall: null,
+      scores: {}, target_band: '7.0', item_slug: 't2-transport-01', job_id: null, previous_id: null, error: 'provider_failed',
+      created_at: '2026-12-18T10:00:00Z', finished_at: null, question: QUESTION, essay: SHORT }
+    api.state.attempts.set(done.id, done)
+    await go(page, `/en/app/ielts/writing/${done.id}`)
+    await page.getByTestId('ielts-retry').click()
+    await page.getByTestId('ielts-essay-step').waitFor()
+    assert.equal(await page.getByTestId('ielts-essay').inputValue(), SHORT, 'the essay as the server kept it')
+    await page.getByTestId('ielts-essay').fill(LONG)
+    await page.getByTestId('ielts-check').click()
+    await page.getByTestId('ielts-checking').waitFor()
+    api.state.offline = true
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    api.state.offline = false
+    await page.getByTestId('ielts-band-card').waitFor()
+    await page.getByTestId('ielts-pdf').waitFor()
+    await go(page, '/en/app/ielts/writing?item=t2-transport-01')
+    await page.getByTestId('ielts-essay').fill(SHORT)
+    // Only mocks taken: their history can be deleted too.
+    api.state.attempts.clear()
+    api.state.mocks = [{ id: 'm', status: 'done' }]
+    await go(page, '/en/app/ielts')
+    await page.getByTestId('ielts-forget').waitFor()
+    checks.push('A check is followed over a dropped connection, a failed one is sent again on another device with its essay; mocks alone can be deleted')
     await context.close()
   }
 

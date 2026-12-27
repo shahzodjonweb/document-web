@@ -5,8 +5,9 @@
  * Each PDF taken is one of the week's file tasks (once a week for each file), counted when
  * its short-lived link is made (POST /ielts/library/{slug}/{part}/link), so a used-up week
  * is said here rather than downloaded as an error. The browser then follows the link; in
- * the Mini App Telegram saves the file itself, as a download link does nothing in a
- * phone's web view. A writing question opens the essay check on it.
+ * the Mini App Telegram saves the file itself, or (a Telegram too old for that) opens the
+ * link in the phone's browser, as a download link does nothing in a phone's web view.
+ * A writing question opens the essay check on it.
  */
 import { ieltsError, type IeltsItem, type IeltsSkill } from '../../composables/useIelts'
 
@@ -61,7 +62,9 @@ async function save(item: IeltsItem, part: 'sheet' | 'key') {
       },
     )
     const url = new URL(link.url, location.origin).href
-    if (!inTelegram.value) {
+    if (tg.value && !inTelegram.value && telegram.openLink(url)) {
+      saved.value = [...saved.value, id]
+    } else if (!inTelegram.value) {
       const anchor = Object.assign(document.createElement('a'), { href: url, download: link.name })
       document.body.append(anchor)
       anchor.click()

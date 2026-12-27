@@ -9,14 +9,17 @@
  *
  * Addresses: ?task=task2 starts at the question, ?item=<slug> at the answer on that bank
  * question, ?again=<attempt id> rewrites a checked essay for the same question (the
- * report then compares). The work in progress is kept in this tab (sessionStorage), so a
- * reload or a look at the library loses no essay; it goes once the check is sent.
+ * report then compares; one that did not finish is simply sent again). The work in
+ * progress is kept in this tab (sessionStorage), so a reload or a look at the library
+ * loses no essay, nor pages still being read; it goes once the check is sent, and another
+ * question's address asks before it takes an unfinished essay's place.
  */
 import {
   IELTS_DRAFT as DRAFT,
   IELTS_SENT as SENT,
   ieltsClock,
   ieltsError,
+  ieltsGone,
   ieltsWords,
   type IeltsAttempt,
   type IeltsItem,
@@ -33,6 +36,8 @@ interface Draft {
   questionText: string
   essay: string
   previous: string
+  /** The pages being read, if any: found again after a reload rather than sent again. */
+  read: IeltsRead | null
 }
 interface WritingQuote {
   id: string
@@ -59,7 +64,7 @@ const previous = ref('')
 const shown = ref<string[]>([])
 const error = ref('')
 const busy = ref<'' | 'question' | 'upload' | 'read' | 'check'>('')
-const readNote = ref(false)
+const readNote = ref<'' | 'ieltsReadDone' | 'ieltsReadAdded'>('')
 const noQuestions = ref(false)
 const restoring = ref(true)
 
@@ -67,7 +72,11 @@ const spec = computed(() => (task.value ? ielts.task(task.value) : undefined))
 const words = computed(() => ieltsWords(essay.value))
 const minimum = computed(() => spec.value?.min_words || 0)
 const question = computed(() => (own.value ? questionText.value.trim() : item.value?.question || ''))
-const questionReady = computed(() => (own.value ? question.value.length >= 20 : !!item.value?.question))
+const QUESTION_CHARS = 2000
+const questionLong = computed(() => own.value && question.value.length > QUESTION_CHARS)
+const questionReady = computed(() =>
+  own.value ? question.value.length >= 20 && !questionLong.value : !!item.value?.question,
+)
 const canCheck = computed(() => questionReady.value && words.value > 0 && !busy.value)
 const maxFiles = computed(() => ielts.config.value?.limits?.read_files || 4)
 
@@ -82,6 +91,14 @@ function draft(): Draft {
     questionText: questionText.value,
     essay: essay.value,
     previous: previous.value,
+    read: reading.value || slow.value,
+  }
+}
+function keptDraft(): Partial<Draft> | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT) || 'null')
+  } catch {
+    return null
   }
 }
 function apply(value: Partial<Draft>) {
@@ -92,9 +109,12 @@ function apply(value: Partial<Draft>) {
   questionText.value = value.questionText || ''
   essay.value = value.essay || ''
   previous.value = value.previous || ''
+  slow.value = value.read || null
 }
+const reading = ref<IeltsRead | null>(null)
+const slow = ref<IeltsRead | null>(null)
 watch(
-  [step, task, item, own, questionText, essay, previous],
+  [step, task, item, own, questionText, essay, previous, reading, slow],
   () => {
     if (!restoring.value) sessionStorage.setItem(DRAFT, JSON.stringify(draft()))
   },
@@ -106,12 +126,18 @@ async function itemOf(slug: string) {
 }
 
 onMounted(async () => {
+  const kept = keptDraft()
+  // What the address starts would take the place of an essay not sent yet: only with the student's word.
+  const mayReplace = async () => !kept?.essay?.trim() || (await telegram.confirm(t('ieltsReplaceDraft')))
   try {
     const again = String(route.query.again || '')
     const slug = String(route.query.item || '')
     const asked = String(route.query.task || '')
-    if (again) {
-      // A checked essay rewritten for the same question.
+    if (kept && again && kept.previous === again) apply({ ...kept, step: 'essay' })
+    else if (kept && slug && !kept.own && kept.item?.slug === slug) apply({ ...kept, step: 'essay' })
+    else if ((again || slug || ielts.task(asked)) && kept && !(await mayReplace())) apply(kept)
+    else if (again) {
+      // A checked essay rewritten for the same question, or one whose check did not finish sent again.
       const earlier = await ws.api<IeltsAttempt>(`/ielts/attempts/${encodeURIComponent(again)}`)
       const bank = earlier.item_slug ? await itemOf(earlier.item_slug).catch(() => null) : null
       apply({
@@ -121,24 +147,24 @@ onMounted(async () => {
         own: !bank,
         questionText: bank ? '' : earlier.question || '',
         essay: earlier.essay || '',
-        previous: earlier.status === 'done' ? earlier.id : '',
+        previous: earlier.status === 'done' ? earlier.id : earlier.previous_id || '',
       })
     } else if (slug) {
       const bank = await itemOf(slug)
       if (bank.task) apply({ step: 'essay', task: bank.task, item: bank })
     } else if (ielts.task(asked)) {
       apply({ step: 'question', task: asked as IeltsTask })
-    } else {
-      const kept = sessionStorage.getItem(DRAFT)
-      if (kept) apply(JSON.parse(kept))
-    }
+    } else if (kept) apply(kept)
     // Taken in: a reload now restores the work from the draft, not the address's start again.
     if (again || slug || asked) await navigateTo({ path: route.path, query: {} }, { replace: true })
   } catch (e) {
     error.value = ieltsError(e, t('genericError'))
+    if (kept) apply(kept)
   } finally {
     restoring.value = false
   }
+  // Pages that were still being read when the page was left: followed again.
+  if (slow.value) followAgain()
   if (task.value) sessionStorage.setItem(DRAFT, JSON.stringify(draft()))
   if (!task.value && ielts.tasks.value.length === 1) chooseTask(ielts.tasks.value[0]!.id)
 })
@@ -217,9 +243,10 @@ onBeforeUnmount(stopTimer)
 
 // ------------------------------------------------------------------ reading photos and files
 
-const reading = ref<IeltsRead | null>(null)
-const slow = ref<IeltsRead | null>(null)
 const READ_WAIT = 180_000
+let readText = ''
+let gone = false
+onBeforeUnmount(() => (gone = true))
 
 /** A phone photo shrunk to what reading needs (2400 px, JPEG): the original when it cannot be. */
 async function shrink(file: File): Promise<File> {
@@ -248,7 +275,7 @@ async function readFiles(event: Event, purpose: 'essay' | 'question') {
   input.value = ''
   if (!files.length || busy.value) return
   error.value = ''
-  readNote.value = false
+  readNote.value = ''
   if (files.length > maxFiles.value) {
     error.value = t('ieltsTooManyFiles', { count: maxFiles.value })
     return
@@ -277,8 +304,9 @@ async function readFiles(event: Event, purpose: 'essay' | 'question') {
   }
 }
 /**
- * The read followed until it is done. One that takes past READ_WAIT is kept (`slow`):
- * "Check again" looks at the same read rather than sending the pages again.
+ * The read followed until it is done, over a moment without a connection too. One that
+ * takes past READ_WAIT is kept (`slow`): "Check again" looks at the same read rather than
+ * sending the pages again, which would use another of the day's reads.
  */
 async function follow(first: IeltsRead) {
   busy.value = 'read'
@@ -293,7 +321,13 @@ async function follow(first: IeltsRead) {
         return
       }
       await sleep(Date.now() - started < 20_000 ? 1500 : 3000)
-      read = await ws.api<IeltsRead>(`/ielts/essay-reads/${read.id}`)
+      if (gone) return
+      try {
+        read = await ws.api<IeltsRead>(`/ielts/essay-reads/${read.id}`)
+      } catch (e) {
+        if (ieltsGone(e)) throw e
+        continue
+      }
       reading.value = read
     }
     if (read.status === 'failed' || !read.text) {
@@ -303,8 +337,12 @@ async function follow(first: IeltsRead) {
     }
     if (read.purpose === 'question') questionText.value = read.text
     else {
-      essay.value = read.text
-      readNote.value = true
+      // Under what is there already, typed or from other pages; the same pages read again take the first read's place.
+      const before = essay.value.trimEnd()
+      const added = !!before && before !== readText.trimEnd()
+      essay.value = added ? `${before}\n\n${read.text}` : read.text
+      readText = added ? '' : read.text
+      readNote.value = added ? 'ieltsReadAdded' : 'ieltsReadDone'
     }
     telegram.haptic('success')
   } finally {
@@ -330,16 +368,21 @@ const keys: Record<string, string> = {}
 // A changed essay is a new check: the warning about the old one no longer holds.
 watch([essay, question], () => (held.value = null))
 
-async function quote(): Promise<WritingQuote> {
-  return ws.api<WritingQuote>('/ielts/writing/quote', {
-    method: 'POST',
-    body: {
-      task: task.value,
-      essay_text: essay.value,
-      ...(own.value ? { question_text: question.value } : { item_slug: item.value?.slug }),
-      ...(previous.value ? { previous_attempt_id: previous.value } : {}),
-    },
-  })
+// The last quote and what it was for. Sent again with its own key while nothing changed: when only the
+// answer to POST /jobs was lost, the server gives the job it already made, not a second one.
+let last: { sent: string; value: WritingQuote } | null = null
+async function quote(fresh = false): Promise<WritingQuote> {
+  const body = {
+    task: task.value,
+    essay_text: essay.value,
+    ...(own.value ? { question_text: question.value } : { item_slug: item.value?.slug }),
+    ...(previous.value ? { previous_attempt_id: previous.value } : {}),
+  }
+  const sent = JSON.stringify(body)
+  if (!fresh && last?.sent === sent) return last.value
+  const value = await ws.api<WritingQuote>('/ielts/writing/quote', { method: 'POST', body })
+  last = { sent, value }
+  return value
 }
 async function submit(value: WritingQuote, requoted = false): Promise<void> {
   // Inside Telegram the report comes to the chat too, as the bot's does: the bot must be allowed to write.
@@ -362,7 +405,7 @@ async function submit(value: WritingQuote, requoted = false): Promise<void> {
     await navigateTo(path(`/app/ielts/writing/${value.attempt_id}?job=${job.id}`))
   } catch (e: any) {
     // A quote left too long on the screen is quoted again, once.
-    if (e?.data?.error?.code === 'quote_expired' && !requoted) return submit(await quote(), true)
+    if (e?.data?.error?.code === 'quote_expired' && !requoted) return submit(await quote(true), true)
     throw e
   }
 }
@@ -449,7 +492,7 @@ telegram.usePrimaryAction('ielts-writing', () =>
           v-if="item.has_picture"
           class="ielts-chart"
           :src="`/api/v1/ielts/library/${item.slug}/picture`"
-          :alt="t('ieltsChartAlt')"
+          :alt="item.picture_text || t('ieltsChartAlt')"
         />
         <p class="ielts-question-text">{{ item.question }}</p>
       </div>
@@ -462,7 +505,10 @@ telegram.usePrimaryAction('ielts-writing', () =>
             maxlength="2000"
             data-testid="ielts-own-question"
           ></textarea
-          ><small>{{ t('ieltsOwnQuestionHint') }}</small></label
+          ><small v-if="questionLong" class="ielts-too-long" role="alert">{{
+            t('ieltsQuestionLong', { most: QUESTION_CHARS })
+          }}</small
+          ><small v-else>{{ t('ieltsOwnQuestionHint') }}</small></label
         >
         <label class="button secondary small ielts-file">
           <AppIcon
@@ -527,7 +573,7 @@ telegram.usePrimaryAction('ielts-writing', () =>
           v-if="item?.has_picture && !own"
           class="ielts-chart"
           :src="`/api/v1/ielts/library/${item.slug}/picture`"
-          :alt="t('ieltsChartAlt')"
+          :alt="item.picture_text || t('ieltsChartAlt')"
         />
         <p class="ielts-question-text">{{ question }}</p>
         <button v-if="!previous" class="text-link" type="button" @click="back">
@@ -568,7 +614,7 @@ telegram.usePrimaryAction('ielts-writing', () =>
         <span class="num">{{ t('ieltsWords', { words }) }}</span>
         <span v-if="minimum">· {{ t('ieltsMinWords', { minimum }) }}</span>
       </p>
-      <p v-if="readNote" class="info-banner" role="status">{{ t('ieltsReadDone') }}</p>
+      <p v-if="readNote" class="info-banner" role="status">{{ t(readNote) }}</p>
 
       <div class="ielts-upload panel">
         <label class="button secondary small ielts-file">

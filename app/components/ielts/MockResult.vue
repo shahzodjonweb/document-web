@@ -10,6 +10,7 @@ import { ieltsBand, ieltsError, ieltsMarks, ieltsShort, type IeltsMock } from '.
 const props = defineProps<{ mock: IeltsMock }>()
 const { t, path, date } = useLocale()
 const ws = useWorkspace()
+const ielts = useIelts()
 const telegram = useTelegramApp()
 const tg = telegram.isMiniApp
 
@@ -26,11 +27,34 @@ const parts = computed(() => {
 const marks = (task: NonNullable<typeof writing.value>['tasks'][number]) =>
   task.feedback ? ieltsMarks(task.essay, task.feedback.criteria as any) : [{ text: task.essay }]
 
+/** The notes under a marked essay, by the numbers its marks carry. */
+const notes = (task: NonNullable<typeof writing.value>['tasks'][number]) =>
+  ((task.feedback?.criteria || []) as any[])
+    .flatMap((criterion) =>
+      (criterion.issues || []).map((issue: any) => ({
+        ...issue,
+        short: ieltsShort(criterion.key, task.task),
+      })),
+    )
+    .sort((a, b) => (a.n || 0) - (b.n || 0))
+
 const job = ref<any>(null)
 const error = ref('')
-onMounted(async () => {
-  if (props.mock.job_id)
-    job.value = await ws.api(`/jobs/${encodeURIComponent(props.mock.job_id)}`).catch(() => null)
+// The mock is marked a moment before its PDF is ready: its job is asked for until it has ended.
+const ENDED_JOB = ['succeeded', 'no_op', 'failed', 'canceled', 'expired']
+let timer: ReturnType<typeof setTimeout> | null = null
+let stopped = false
+async function report(tries = 0) {
+  if (stopped || !props.mock.job_id) return
+  const value = await ws.api(`/jobs/${encodeURIComponent(props.mock.job_id)}`).catch(() => null)
+  if (value) job.value = value
+  if (!stopped && !pdf.value && !ENDED_JOB.includes(value?.status) && tries < 20)
+    timer = setTimeout(() => report(tries + 1), 1500)
+}
+onMounted(() => report())
+onBeforeUnmount(() => {
+  stopped = true
+  if (timer) clearTimeout(timer)
 })
 const pdf = computed(() =>
   (job.value?.artifacts || []).find((artifact: any) => artifact.mime_type === 'application/pdf'),
@@ -194,6 +218,14 @@ async function remove() {
           {{ task.words ? t('ieltsMockTooShort', { words: task.words }) : t('ieltsMockEmpty') }}
         </p>
         <template v-else>
+          <p v-if="task.feedback.under_length" class="warning-banner" role="note">
+            <AppIcon name="alert" :size="18" /><span>{{
+              t(task.feedback.under_length > 1 ? 'ieltsUnderLengthTwo' : 'ieltsUnderLength', {
+                minimum: ielts.task(task.task)?.min_words || (task.key === 'task2' ? 250 : 150),
+                criterion: ieltsShort('task', task.task),
+              })
+            }}</span>
+          </p>
           <ul class="ielts-mock-criteria">
             <li v-for="criterion in task.feedback.criteria" :key="criterion.key">
               <strong
@@ -216,10 +248,24 @@ async function remove() {
           <p class="ielts-question-text" lang="en">{{ task.question }}</p>
           <p class="ielts-essay-marked" lang="en">
             <template v-for="(mark, index) in marks(task)" :key="index"
-              ><mark v-if="mark.n" :data-criterion="mark.criterion">{{ mark.text }}</mark
+              ><mark v-if="mark.n" :data-criterion="mark.criterion"
+                ><sup class="num">{{ mark.n }}</sup
+                >{{ mark.text }}</mark
               ><template v-else>{{ mark.text }}</template></template
             >
           </p>
+          <template v-if="notes(task).length">
+            <h3>{{ t('ieltsNotes') }}</h3>
+            <ol class="ielts-notes" :data-testid="`ielts-mock-notes-${task.key}`">
+              <li v-for="note in notes(task)" :key="note.n" :value="note.n">
+                <span class="ielts-note-fix" lang="en"
+                  ><s>{{ note.quote }}</s> → <strong>{{ note.correction }}</strong></span
+                >
+                <span class="ielts-note-tag">{{ note.short }}</span>
+                <span class="ielts-note-why">{{ note.explanation }}</span>
+              </li>
+            </ol>
+          </template>
         </details>
       </section>
     </template>

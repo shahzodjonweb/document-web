@@ -13,6 +13,7 @@ import {
   IELTS_SHORT,
   ieltsBand,
   ieltsError,
+  ieltsGone,
   ieltsMarks,
   type IeltsAttempt,
 } from '../../composables/useIelts'
@@ -84,6 +85,7 @@ const pdf = computed(() =>
   (job.value?.artifacts || []).find((artifact: any) => artifact.mime_type === 'application/pdf'),
 )
 const FAILED_JOB = ['failed', 'canceled', 'expired']
+const ENDED_JOB = ['succeeded', 'no_op', ...FAILED_JOB]
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let started = 0
@@ -96,28 +98,42 @@ async function follow() {
       job.value = await ws.api(`/jobs/${encodeURIComponent(jobId.value)}`).catch(() => job.value)
       jobFailed.value = FAILED_JOB.includes(job.value?.status)
     }
-  } catch (e: any) {
-    if (e?.statusCode === 404 || e?.data?.error?.code === 'not_found') missing.value = true
-    else error.value = ieltsError(e, t('genericError'))
+    error.value = ''
+  } catch (e) {
+    if (ieltsGone(e)) missing.value = true
+    // Nothing to show yet: said, with a button to try again.
+    else if (!attempt.value) error.value = ieltsError(e, t('ieltsLoadError'))
+    // A check being followed: this look did not get through, the next one asks again.
+    else schedule()
     return
   }
   if (status.value === 'done') {
     telegram.haptic('success')
-    if (jobId.value) job.value = await ws.api(`/jobs/${encodeURIComponent(jobId.value)}`).catch(() => null)
     ws.loadAccount().catch(() => {})
-    return
+    return report()
   }
   if (status.value === 'failed') {
     ws.loadAccount().catch(() => {})
     return
   }
-  // Every 2 s for the first minute or so, then gently; after 5 minutes the page offers a refresh.
+  schedule()
+}
+/** The next look: every 2 s for the first minute or so, then gently; after 5 minutes the page offers a refresh. */
+function schedule() {
   const elapsed = Date.now() - started
   if (elapsed > 300_000) {
     slow.value = true
     return
   }
   timer = setTimeout(follow, elapsed < 60_000 ? 2000 : 5000)
+}
+/** The PDF's job: the check is done a moment before its file is, so the job is asked for until it has ended. */
+async function report(tries = 0) {
+  if (stopped || !jobId.value) return
+  const value = await ws.api(`/jobs/${encodeURIComponent(jobId.value)}`).catch(() => null)
+  if (value) job.value = value
+  if (!pdf.value && !ENDED_JOB.includes(value?.status) && tries < 20)
+    timer = setTimeout(() => report(tries + 1), 1500)
 }
 onMounted(() => {
   started = Date.now()
@@ -129,18 +145,22 @@ onBeforeUnmount(() => {
 })
 function refresh() {
   slow.value = false
+  error.value = ''
   started = Date.now()
   follow()
 }
 
-// The same essay again after a check that did not finish: the draft it was sent from, when this tab has it.
+// The same essay again after a check that did not finish: the draft it was sent from when this tab has it,
+// else the essay as the server kept it (another device, or a page opened from the history).
 async function retry() {
   try {
     const sent = JSON.parse(sessionStorage.getItem(IELTS_SENT) || 'null')
-    if (sent?.attempt === props.attemptId && sent.draft)
+    if (sent?.attempt === props.attemptId && sent.draft) {
       sessionStorage.setItem(IELTS_DRAFT, JSON.stringify(sent.draft))
+      return navigateTo(path('/app/ielts/writing'))
+    }
   } catch {}
-  await navigateTo(path('/app/ielts/writing'))
+  await navigateTo(path(`/app/ielts/writing?again=${props.attemptId}`))
 }
 
 const saving = ref(false)
@@ -195,6 +215,15 @@ async function remove() {
       <p>{{ t('ieltsNotFound') }}</p>
       <NuxtLink :to="path('/app/ielts')" class="button secondary small">{{ t('ieltsMenu') }}</NuxtLink>
     </div>
+    <button
+      v-else-if="!attempt && error"
+      class="button secondary small"
+      type="button"
+      data-testid="ielts-result-reload"
+      @click="refresh"
+    >
+      <AppIcon name="rotate" :size="16" />{{ t('retry') }}
+    </button>
     <div v-else-if="!attempt" class="loading-state">
       <AppIcon name="loader" class="spin" :size="28" />{{ t('loading') }}
     </div>
@@ -240,7 +269,7 @@ async function remove() {
 
       <p v-if="feedback.under_length" class="warning-banner" role="note">
         <AppIcon name="alert" :size="18" /><span>{{
-          t('ieltsUnderLength', {
+          t(feedback.under_length > 1 ? 'ieltsUnderLengthTwo' : 'ieltsUnderLength', {
             minimum: ielts.task(attempt.task)?.min_words || (attempt.task === 'task2' ? 250 : 150),
             criterion: IELTS_SHORT[taskCriterion] || 'TR',
           })

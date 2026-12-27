@@ -106,9 +106,9 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
   ieltsStatus_failed: ['Not finished', 'Yakunlanmadi', 'Не завершена'],
   ieltsForget: ['Delete my IELTS history', 'IELTS tarixini o‘chirish', 'Удалить историю IELTS'],
   ieltsForgetConfirm: [
-    'Delete all your checked essays and read pages? This cannot be undone.',
-    'Barcha tekshirilgan insholar va o‘qilgan sahifalar o‘chirilsinmi? Buni qaytarib bo‘lmaydi.',
-    'Удалить все проверенные эссе и распознанные страницы? Это нельзя отменить.',
+    'Delete all your checked essays, mock exam results and read pages? This cannot be undone.',
+    'Barcha tekshirilgan insholar, sinov imtihoni natijalari va o‘qilgan sahifalar o‘chirilsinmi? Buni qaytarib bo‘lmaydi.',
+    'Удалить все проверенные эссе, результаты пробных экзаменов и распознанные страницы? Это нельзя отменить.',
   ],
   ieltsForgotten: [
     'Your IELTS history is deleted.',
@@ -117,6 +117,16 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
   ],
 
   // Checking an essay.
+  ieltsReplaceDraft: [
+    'You have an unfinished essay. Start a new one in its place? The unfinished one will be deleted.',
+    'Tugallanmagan inshongiz bor. O‘rniga yangisini boshlaysizmi? Tugallanmagani o‘chiriladi.',
+    'У вас есть незаконченное эссе. Начать вместо него новое? Незаконченное удалится.',
+  ],
+  ieltsQuestionLong: [
+    'Too long for a question: at most {most} characters. Leave only the task itself.',
+    'Savol juda uzun: ko‘pi bilan {most} ta belgi bo‘lsin. Faqat topshiriqning o‘zini qoldiring.',
+    'Слишком длинно для вопроса: не больше {most} символов. Оставьте только само задание.',
+  ],
   ieltsChooseTask: [
     'Which task are you checking?',
     'Qaysi topshiriqni tekshiramiz?',
@@ -201,6 +211,11 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
     'O‘qilgan matn shu. O‘qib bo‘lmagan so‘zlar [?] bilan belgilangan. Xato o‘qilgan joylarni tuzating, so‘ng tekshiring.',
     'Вот распознанный текст. Неразборчивые слова отмечены [?]. Исправьте ошибки распознавания и отправьте на проверку.',
   ],
+  ieltsReadAdded: [
+    'The text read is added under yours. Words that could not be read are marked [?]. Fix anything that was misread, then check it.',
+    'O‘qilgan matn yozganlaringiz ostiga qo‘shildi. O‘qib bo‘lmagan so‘zlar [?] bilan belgilangan. Xato o‘qilgan joylarni tuzating, so‘ng tekshiring.',
+    'Распознанный текст добавлен под вашим. Неразборчивые слова отмечены [?]. Исправьте ошибки распознавания и отправьте на проверку.',
+  ],
   ieltsReadFailed: [
     'These pages could not be read. Try clearer photos in good light, or type the text.',
     'Sahifalarni o‘qib bo‘lmadi. Yorug‘ joyda aniqroq suratga oling yoki matnni yozing.',
@@ -271,6 +286,11 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
     '{minimum} so‘zdan kam: {criterion} bir ballga past.',
     'Меньше {minimum} слов: {criterion} на балл ниже.',
   ],
+  ieltsUnderLengthTwo: [
+    'Well under {minimum} words: {criterion} is two bands lower.',
+    '{minimum} so‘zdan ancha kam: {criterion} ikki ballga past.',
+    'Намного меньше {minimum} слов: {criterion} на два балла ниже.',
+  ],
   ieltsFlag_off_topic: [
     'The essay seems to answer a different question.',
     'Insho boshqa savolga javob berayotganga o‘xshaydi.',
@@ -299,6 +319,7 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
     'Bu tekshiruv va insho o‘chirilsinmi? Buni qaytarib bo‘lmaydi.',
     'Удалить эту проверку и эссе? Это нельзя отменить.',
   ],
+  ieltsPageGone: ['This page is not here any more.', 'Bu sahifa endi yo‘q.', 'Этой страницы больше нет.'],
   ieltsNotFound: ['This check is not here any more.', 'Bu tekshiruv endi yo‘q.', 'Этой проверки больше нет.'],
 
   // The library.
@@ -414,7 +435,7 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
     'Сдать Reading? После этого ответы изменить нельзя.',
   ],
   ieltsMockSubmitReadingGaps: [
-    'Hand in Reading with {count} questions unanswered? You cannot change your answers after this.',
+    'Hand in Reading? Questions not answered: {count}. You cannot change your answers after this.',
     'Reading {count} ta savol javobsiz holda topshirilsinmi? Shundan keyin javoblarni o‘zgartirib bo‘lmaydi.',
     'Сдать Reading? Без ответа вопросов: {count}. После этого ответы изменить нельзя.',
   ],
@@ -481,6 +502,11 @@ export const ieltsEntries: Record<string, [string, string, string]> = {
   ],
   ieltsMockYourEssay: ['Your answer', 'Javobingiz', 'Ваш ответ'],
   ieltsMockNew: ['New mock exam', 'Yangi sinov imtihoni', 'Новый пробный экзамен'],
+  ieltsMockGone: [
+    'This mock exam is not here any more.',
+    'Bu sinov imtihoni endi yo‘q.',
+    'Этого пробного экзамена больше нет.',
+  ],
   ieltsMockDelete: ['Delete this mock exam', 'Bu sinov imtihonini o‘chirish', 'Удалить этот экзамен'],
   ieltsMockDeleteConfirm: [
     'Delete this mock exam and its answers? This cannot be undone.',

@@ -2851,7 +2851,9 @@ export interface components {
             label: string;
             /** @enum {unknown} */
             module: "academic" | "general" | "both";
-            /** @description Only on `/ielts/library/{slug}`: the question as a check is quoted from it (a chart's data written out). */
+            /** @description Only where `question` is: a chart's data written out, for the picture's `alt`. Empty when there is no picture. */
+            picture_text?: string;
+            /** @description Only on `/ielts/library/{slug}` and `/ielts/questions/random`: the question as the student reads it, a chart being read off its picture. */
             question?: string | null;
             /** @enum {unknown} */
             skill: "reading" | "writing" | "speaking" | "vocabulary";
@@ -3066,6 +3068,8 @@ export interface components {
                     min_words: number;
                     /** @description The time the test suggests for this task; the paper's clock covers both. */
                     minutes: number;
+                    /** @description The chart's data written out, for the picture's `alt`: it is not on the paper. Empty when there is no picture. */
+                    picture_text: string;
                     question: string;
                     /** @enum {unknown} */
                     task: "task2" | "task1_academic" | "task1_general";
