@@ -136,6 +136,7 @@ const MOCK_TASKS = [
     minutes: 20,
     item_slug: 't1-travel-01',
     has_picture: true,
+    picture_text: 'The bar chart, "Travel to work" (%):\nCar: 2000 40, 2015 25',
   },
   {
     key: 'task2',
@@ -146,6 +147,7 @@ const MOCK_TASKS = [
     minutes: 40,
     item_slug: 't2-food-02',
     has_picture: false,
+    picture_text: '',
   },
 ]
 const feedback = (band) => ({
@@ -738,6 +740,9 @@ try {
 
     await page.getByTestId('ielts-mock-section-start').click()
     await page.getByTestId('ielts-mock-task-task1').waitFor()
+    // The chart is read off its picture: its numbers are only the picture's text, for a screen reader.
+    assert.match(await page.locator('.ielts-mock-task img.ielts-chart').getAttribute('alt'), /Car: 2000 40/)
+    assert.ok(!(await page.locator('.ielts-mock-task').innerText()).includes('2000 40'))
     assert.equal(
       await page.locator('.ielts-mock-task img.ielts-chart').getAttribute('src'),
       '/api/v1/ielts/library/t1-travel-01/picture',

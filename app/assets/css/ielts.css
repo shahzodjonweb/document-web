@@ -622,7 +622,7 @@ html.tg-app .ielts-mock-bar {
 }
 .ielts-mock-tab {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
   min-height: 40px;
   padding: 0 var(--space-4);
@@ -899,6 +899,9 @@ html.tg-app .ielts-mock-bar {
 }
 .ielts-mock-wrong .ielts-mock-given svg {
   color: var(--error-ink);
+}
+.ielts-page .ielts-mock-written .warning-banner {
+  margin-bottom: var(--space-3);
 }
 .ielts-mock-criteria {
   display: grid;

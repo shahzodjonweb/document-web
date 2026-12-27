@@ -492,7 +492,7 @@ telegram.usePrimaryAction('ielts-writing', () =>
           v-if="item.has_picture"
           class="ielts-chart"
           :src="`/api/v1/ielts/library/${item.slug}/picture`"
-          :alt="t('ieltsChartAlt')"
+          :alt="item.picture_text || t('ieltsChartAlt')"
         />
         <p class="ielts-question-text">{{ item.question }}</p>
       </div>
@@ -573,7 +573,7 @@ telegram.usePrimaryAction('ielts-writing', () =>
           v-if="item?.has_picture && !own"
           class="ielts-chart"
           :src="`/api/v1/ielts/library/${item.slug}/picture`"
-          :alt="t('ieltsChartAlt')"
+          :alt="item.picture_text || t('ieltsChartAlt')"
         />
         <p class="ielts-question-text">{{ question }}</p>
         <button v-if="!previous" class="text-link" type="button" @click="back">

@@ -605,7 +605,7 @@ telegram.usePrimaryAction('ielts-mock', () => {
                 v-if="task.has_picture"
                 class="ielts-chart"
                 :src="pictureUrl(task.item_slug)"
-                :alt="t('ieltsChartAlt')"
+                :alt="task.picture_text || t('ieltsChartAlt')"
               />
               <p class="ielts-question-text" lang="en">{{ task.question }}</p>
               <label class="form-field ielts-essay"
