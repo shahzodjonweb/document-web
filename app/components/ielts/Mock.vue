@@ -218,10 +218,12 @@ async function save(leaving = false) {
     })
     Object.assign(held[name], answers)
     keep(name)
-    saveState.value = 'saved'
+    if (section.value === name) saveState.value = 'saved'
     // What was typed meanwhile.
     if (section.value === name && Object.keys(unsent(name)).length) saveIn(SAVE_AFTER)
   } catch (e) {
+    // Handed in meanwhile, with these answers in it.
+    if (section.value !== name || !open.value) return
     saveState.value = 'failed'
     if (ieltsGone(e)) missing.value = true
     else if (closed(e)) await load()

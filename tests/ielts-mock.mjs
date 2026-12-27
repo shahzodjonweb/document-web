@@ -281,6 +281,8 @@ function server({ locale = 'en', readingSeconds = 3600, fileWeekUsed = false } =
     const url = new URL(request.url())
     const endpoint = url.pathname.replace('/api/v1', '')
     const method = request.method()
+    // A connection lost before the request.
+    if (state.offline) return route.abort('internetdisconnected')
     state.calls.push(`${method} ${endpoint}`)
     const json = (value, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(value) })
@@ -723,10 +725,10 @@ try {
 
     await page.getByTestId('ielts-mock-submit').click()
     await page.getByTestId('ielts-mock-intro').waitFor()
-    const handed = api.state.submits.at(-1)
-    assert.equal(handed.name, 'reading')
+    assert.equal(api.state.submits.at(-1).name, 'reading')
+    const [handed] = api.state.mocks.values()
     assert.deepEqual(
-      Object.keys(handed.answers).sort((a, b) => a - b),
+      Object.keys(handed.answers.reading).sort((a, b) => a - b),
       ['1', '6', '10', '14', '18', '22', '27', '32'],
     )
     assert.match(
@@ -757,7 +759,8 @@ try {
     await page.getByTestId('ielts-mock-submit').click()
     await page.getByTestId('ielts-mock-result').waitFor({ timeout: 15000 })
     assert.equal(api.state.submits.at(-1).name, 'writing')
-    assert.equal(api.state.submits.at(-1).answers.task1.split(' ').length, 162)
+    assert.equal(handed.answers.writing.task1.split(' ').length, 162)
+    assert.equal(handed.answers.writing.task2.split(' ').length, 120)
     checks.push(
       'Writing: the chart, both tasks with live word counts, saved as typed, handed in, marked and shown',
     )
@@ -818,8 +821,85 @@ try {
     await chip(page, 2, 'FALSE')
     await page.getByTestId('ielts-mock-intro').waitFor({ timeout: 10000 })
     assert.equal(api.state.submits.length, 1)
-    assert.equal(api.state.submits[0].answers['2'], 'FALSE')
+    assert.equal([...api.state.mocks.values()][0].answers.reading['2'], 'FALSE')
     checks.push('Out of time: Reading handed in by itself with the answers given')
+    await context.close()
+  }
+
+  // The same mock open on a laptop and a phone: each sends only what was changed on it.
+  {
+    const api = server()
+    const { context, page } = await open(api)
+    await go(page, '/en/app/ielts/mock')
+    await page.getByTestId('ielts-mock-start').click()
+    await page.getByTestId('ielts-mock-section-start').click()
+    await page.getByTestId('ielts-mock-bar').waitFor()
+    const [mock] = api.state.mocks.values()
+    await chip(page, 1, 'TRUE')
+    await page.getByTestId('ielts-q-10').locator('input').fill('roof')
+    await until(() => mock.answers.reading['10'] === 'roof', 'the laptop saved')
+    const phone = await open(api, { width: 390 })
+    await go(phone.page, new URL(page.url()).pathname)
+    await chip(phone.page, 1, 'FALSE')
+    await phone.page.getByTestId('ielts-q-10').locator('input').fill('warehouse')
+    await until(() => mock.answers.reading['10'] === 'warehouse', 'the phone saved')
+    const saves = api.state.saves.length
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByTestId('ielts-mock-bar').waitFor()
+    assert.equal(await page.getByTestId('ielts-q-10').locator('input').inputValue(), 'warehouse')
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    assert.equal(api.state.saves.length, saves, 'a reload saves nothing by itself')
+    assert.deepEqual(mock.answers.reading, { 1: 'FALSE', 10: 'warehouse' })
+
+    // The phone goes on to Writing; the laptop, left on Reading, finds out and shows the essay written there.
+    await phone.page.getByTestId('ielts-mock-submit').click()
+    await phone.page.getByTestId('ielts-mock-section-start').click()
+    await phone.page.getByTestId('ielts-mock-essay-task1').fill(words(162))
+    await until(() => mock.answers.writing.task1, 'the phone saved Task 1')
+    await page.getByTestId('ielts-q-11').locator('input').fill('late')
+    await page.getByTestId('ielts-mock-task-task1').waitFor()
+    assert.equal(await page.getByTestId('ielts-mock-essay-task1').inputValue(), words(162))
+    await page.getByTestId('ielts-mock-tab-task2').click()
+    await page.getByTestId('ielts-mock-essay-task2').fill(words(30))
+    await until(() => mock.answers.writing.task2, 'the laptop saved Task 2')
+    assert.equal(mock.answers.writing.task1, words(162), 'Task 1 from the phone is still there')
+    assert.deepEqual(Object.keys(api.state.saves.at(-1).answers), ['task2'])
+    checks.push('A mock open on two devices: each sends only its own changes, a reload overwrites nothing')
+    await context.close()
+    await phone.context.close()
+  }
+
+  // The connection goes for a moment: answers are saved once it is back, and marking is still followed.
+  {
+    const api = server()
+    const { context, page } = await open(api)
+    await go(page, '/en/app/ielts/mock')
+    await page.getByTestId('ielts-mock-start').click()
+    await page.getByTestId('ielts-mock-section-start').click()
+    await page.getByTestId('ielts-mock-bar').waitFor()
+    const [mock] = api.state.mocks.values()
+    api.state.offline = true
+    await page.getByTestId('ielts-q-10').locator('input').fill('hydroponic')
+    await page.getByTestId('ielts-mock-saved').getByText('Not saved yet').waitFor()
+    api.state.offline = false
+    await until(() => mock.answers.reading['10'] === 'hydroponic', 'saved again by itself')
+    await page.getByTestId('ielts-mock-saved').getByText('Saved', { exact: true }).waitFor()
+    await page.getByTestId('ielts-mock-submit').click()
+    await page.getByTestId('ielts-mock-section-start').click()
+    await page.getByTestId('ielts-mock-essay-task1').fill(words(60))
+    await page.getByTestId('ielts-mock-submit').click()
+    await page.getByTestId('ielts-mock-scoring').waitFor()
+    api.state.offline = true
+    await new Promise((resolve) => setTimeout(resolve, 4000))
+    api.state.offline = false
+    await page.getByTestId('ielts-mock-result').waitFor({ timeout: 15000 })
+    assert.equal(await page.locator('.error-banner').count(), 0)
+    // The mistakes are numbered, with their notes under the essay, and a missing mock says so.
+    await page.locator('[data-testid="ielts-mock-result-task1"] summary').click()
+    api.state.mocks.clear()
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByText('This mock exam is not here any more.').waitFor()
+    checks.push('Offline for a moment: the answer is saved again by itself, marking is still followed')
     await context.close()
   }
 

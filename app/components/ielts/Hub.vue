@@ -74,7 +74,7 @@ async function loadHistory() {
     ])
     attempts.value = page.attempts
     // Finished mocks are deleted with the history, so a student with no checks is offered it for them.
-    mocks.value = taken.mocks.filter((row) => row.status === 'done' || row.status === 'failed').length
+    mocks.value = (taken.mocks || []).filter((row) => row.status === 'done' || row.status === 'failed').length
   } catch (e) {
     error.value = ieltsError(e, t('ieltsLoadError'))
   } finally {
